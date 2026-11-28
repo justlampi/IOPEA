@@ -1,0 +1,6 @@
+import type {Marker} from '@/lib/markers';
+import type {List} from '@/lib/model';
+export function MarkerSettings({rules,lists,save}:{rules:Marker[];lists:List[];save:(rules:Marker[])=>void}){
+ function update(index:number,patch:Partial<Marker>){save(rules.map((r,i)=>i===index?{...r,...patch}:r))}
+ return <div className="settings-section"><p>New Inbox notes go to the first matching list. The marker stays in your text.</p>{rules.map((r,i)=><fieldset key={i} className="marker-rule"><label>Marker text<input className="field" value={r.text} onChange={e=>update(i,{text:e.target.value})}/></label><label>Position<select className="field" value={r.position} onChange={e=>update(i,{position:e.target.value as Marker['position']})}><option value="start">Start of note</option><option value="end">End of note</option></select></label><label>List<select className="field" value={r.listId} onChange={e=>update(i,{listId:e.target.value})}>{lists.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label><button className="secondary danger" onClick={()=>save(rules.filter((_,j)=>j!==i))}>Remove marker</button></fieldset>)}<button className="secondary" onClick={()=>save([...rules,{text:'',position:'start',listId:'inbox'}])}>Add marker</button></div>
+}

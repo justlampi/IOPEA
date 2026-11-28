@@ -1,0 +1,13 @@
+import {listPath} from '@/lib/list-tree';
+import {useState} from 'react';
+import {getLocalData,localRequest} from '@/lib/local-store';
+import {notesInScope} from '@/lib/collection-tools';
+import type {Entry,List} from '@/lib/model';
+import {toast} from 'sonner';
+export function ClearCollection({onChanged}:{onChanged:()=>void}){
+ const [data,setData]=useState<{entries:Entry[];lists:List[]}|null>(null),[scope,setScope]=useState(''),[busy,setBusy]=useState(false),[review,setReview]=useState<{scope:string;name:string;items:{id:string;version:number}[]}|null>(null),[error,setError]=useState('');
+ async function load(){try{setData(await getLocalData());setError('')}catch(e){setError((e as Error).message)}}
+ const folders=[...new Set(data?.lists.map(l=>l.folder).filter((f):f is string=>!!f)||[])],options=[...folders.map(f=>({id:'folder:'+f,name:f+' · whole folder'})),...(data?.lists||[]).filter(l=>!l.deletedAt).map(l=>({id:'tree:'+l.id,name:listPath(l,data?.lists||[])}))];
+ const notes=data?notesInScope(data.entries,data.lists,scope):[];
+ return <details onToggle={e=>{if(e.currentTarget.open)void load();else setReview(null)}}><summary>Clear a folder or list…</summary><p>Move its contents to Recently deleted. The folder, lists and other notes stay in place.</p><label>Folder or list<select aria-label="Folder or list to clear" className="field" value={scope} disabled={busy} onChange={e=>{setScope(e.target.value);setReview(null)}}><option value="">Choose…</option>{options.map(o=><option value={o.id} key={o.id}>{o.name}</option>)}</select></label><button className="secondary" disabled={!notes.length||busy} onClick={()=>setReview({scope,name:options.find(o=>o.id===scope)!.name,items:notes.map(n=>({id:n.id,version:n.version}))})}>Review {notes.length} notes to clear</button>{review&&<div className="delete-confirmation"><strong>Clear {review.name}?</strong><p>{review.items.length} notes will move to Recently deleted. You can restore them there.</p><div className="data-buttons"><button className="secondary" disabled={busy} onClick={()=>setReview(null)}>Cancel</button><button className="secondary danger" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const result=await localRequest('clear-scope',{scope:review.scope,items:review.items,confirm:true});toast.success(`${result.changed} notes moved to Recently deleted`);setReview(null);await load();onChanged()}catch(e){setError((e as Error).message);setReview(null);const latest=await getLocalData();setData(latest)}finally{setBusy(false)}}}>Clear contents</button></div></div>}{error&&<p role="alert">{error}</p>}</details>
+}

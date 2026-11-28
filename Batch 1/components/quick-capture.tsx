@@ -1,0 +1,30 @@
+import {firstQuote} from '@/lib/colorways';
+import {localDate} from "@/lib/model";
+import {markedList,type Marker} from "@/lib/markers";
+import {memo,useEffect,useRef,useState} from 'react';
+import {Maximize2,Minimize2,MoreHorizontal,Sparkles,LoaderCircle,ArrowUp} from 'lucide-react';
+import {freshEntry,suggestList,suggestedDate,type Entry,type List} from '@/lib/model';
+import {listDefaults} from '@/lib/organization';
+import {textPatch} from '@/lib/note-features';
+import {EntryFields} from '@/components/entry-fields';
+import {filingChoices} from "@/lib/list-tree";
+import {TopicStrip} from '@/components/topic-strip';
+import {AdditionalLists} from "./additional-lists";
+import {TopicGrid} from '@/components/topic-grid';
+import {toast} from 'sonner';
+function storeDraft(key:string,value:unknown){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function readText(){try{const text=JSON.parse(localStorage.getItem('commonplace-quick')||'null');return typeof text==='string'?text:''}catch{return ''}}
+export const QuickCapture=memo(function QuickCapture({quotes,markers,lists,defaultListId,autoSort,blocked,save}:{quotes?:string[];markers?:Marker[];lists:List[];defaultListId:string;autoSort:boolean;blocked:boolean;save:(n:Entry)=>Promise<Entry>}){
+ const [quick,setQuick]=useState(readText),[quickList,setQuickList]=useState(defaultListId),[quickFields,setQuickFields]=useState<Partial<Entry>>({}),[quickDue,setQuickDue]=useState(''),[busy,setBusy]=useState(false);
+ const [captureExpanded,setCaptureExpanded]=useState(false),[captureOptions,setCaptureOptions]=useState(false);
+ const pool=quotes?.filter(q=>q.trim())||[];
+ const [seed,setSeed]=useState(Math.random);
+ const placeholder=pool[Math.floor(seed*pool.length)]||firstQuote;
+ const inputRef=useRef<HTMLTextAreaElement>(null),quickId=useRef<string|null>(null),textRef=useRef(quick);textRef.current=quick;
+ useEffect(()=>{setQuickList(defaultListId);setQuickFields({});setQuickDue('')},[defaultListId]);
+ useEffect(()=>{const before=(e:BeforeUnloadEvent)=>{if(textRef.current.trim()){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before)},[]);
+ const suggested=autoSort?suggestList(quick):"inbox";
+ const effectiveQuickList=((quickList==='inbox'||quickList==='auto')&&markedList(quick,lists,markers))||(quickList==='auto'?(lists.some(l=>l.id===suggested)?suggested:'inbox'):quickList),quickDestination=lists.find(l=>l.id===effectiveQuickList)||lists[0],orderedLists=filingChoices(lists,defaultListId);
+ async function capture(){if(!quick.trim()||busy||blocked)return;setBusy(true);const note={...freshEntry(effectiveQuickList),...listDefaults(quickDestination),...quickFields,...textPatch(quick)};note.alsoIn=note.alsoIn?.filter(id=>id!==note.listId);if(note.alsoIn?.includes("daily-agenda")&&!note.agendaDate)note.agendaDate=localDate();quickId.current??=note.id;note.id=quickId.current;if(!('dueDate' in quickFields))note.dueDate=quickDestination.kind==='task'?quickDue||suggestedDate(quick):'';try{await save(note);setSeed(Math.random());setQuick('');setQuickDue('');setQuickFields({});quickId.current=null;storeDraft('commonplace-quick',null);toast.success(`Saved to ${quickDestination.name}`)}catch(e){toast.error((e as Error).message)}finally{setBusy(false)}}
+ return <section className={`capture ${captureExpanded?'capture-expanded':''}`}><div className="capture-heading"><div className="capture-title"><Sparkles size={17}/>What’s on your mind?</div><div><button className="iconbutton" aria-label={captureExpanded?"Shrink writing area":"Expand writing area"} aria-pressed={captureExpanded} onClick={()=>setCaptureExpanded(!captureExpanded)}>{captureExpanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button><button className="iconbutton" aria-label="Capture options" aria-expanded={captureOptions} onClick={()=>setCaptureOptions(!captureOptions)}><MoreHorizontal size={20}/></button></div></div><p className="capture-hint">Press Return twice to save a thought. Shift + Return keeps a blank line.</p><textarea ref={inputRef} aria-label="Quick thought" value={quick} onChange={e=>{setQuick(e.target.value);storeDraft("commonplace-quick",e.target.value)}} onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==="Enter"&&((e.metaKey||e.ctrlKey)||(!e.shiftKey&&e.currentTarget.selectionStart===quick.length&&quick.endsWith("\n")&&quick.trim()))){e.preventDefault();capture()}}} placeholder={placeholder}/><div className="capture-bottom"><TopicStrip lists={orderedLists} value={effectiveQuickList} onChange={id=>{setQuickList(id);setQuickFields({});setQuickDue("")}}/><button disabled={!quick.trim()||busy||blocked} onClick={capture} className="capture-submit" aria-label="Save thought">{busy?<LoaderCircle size={18} className="spin"/>:<ArrowUp size={18}/>}</button></div>{captureOptions&&<div className="capture-options"><h3>Choose a list</h3><TopicGrid lists={orderedLists} value={effectiveQuickList} onChange={id=>{setQuickList(id);setQuickFields({});setQuickDue("")}}/><AdditionalLists lists={lists} primary={effectiveQuickList} values={quickFields.alsoIn||[]} onChange={alsoIn=>setQuickFields(old=>({...old,alsoIn}))}/><EntryFields entry={{...freshEntry(effectiveQuickList),...listDefaults(quickDestination),...quickFields,dueDate:quickFields.dueDate??quickDue}} list={quickDestination} edit={patch=>setQuickFields(old=>({...old,...patch}))}/><div className="capture-option-actions"><button className="secondary" onClick={()=>setCaptureOptions(false)}>Close</button><button className="secondary" disabled={!quick.trim()||busy||blocked} onClick={capture}>Send ↑</button></div></div>}</section>;
+});
