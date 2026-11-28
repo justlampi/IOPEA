@@ -1,0 +1,30 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {builtinLists,defaultSettings,freshEntry} from '../lib/model.ts';
+import {markedList} from '../lib/markers.ts';
+import {getLocalData,localRequest,exportLocalData} from '../lib/local-store.ts';
+Object.assign(globalThis,{window:new EventTarget()});
+test('markers match the chosen edge, ignoring case and outer spaces',()=>{
+ assert.equal(markedList('  APP: an idea',builtinLists),'app');
+ assert.equal(markedList('todo: call',builtinLists),'short-term');
+ const rules=[{text:'work',position:'end' as const,listId:'app'}];
+ assert.equal(markedList('for work ',builtinLists,rules),'app');
+ assert.equal(markedList('homework',builtinLists,rules),undefined);
+ assert.equal(markedList('work tomorrow',builtinLists,rules),undefined);
+});
+test('folder consolidation preserves notes and children and shared filing keeps one record',async()=>{
+ const root={name:'University',kind:'note',icon:'folder',color:'#123456'};
+ const entry={...freshEntry('two'),title:'Shared note'};
+ await localRequest('restore-data',{confirm:true,value:{settings:defaultSettings,entries:[entry],lists:[{...root,id:'one'},{...root,id:'two'},{...root,name:'CI',id:'ci',parentId:'two'}]}});
+ await localRequest('initialize-folders',{});
+ const data=await getLocalData();
+ assert.equal(data.entries[0].listId,'one');
+ assert.equal(data.lists.find(l=>l.id==='ci')?.parentId,'one');
+ assert.equal(data.lists.filter(l=>l.name==='University').length,1);
+ await localRequest('sort-review',{items:[{id:entry.id,version:data.entries[0].version,listId:'ci',alsoIn:['app']}]});
+ const backup=await exportLocalData();
+ assert.equal(backup.entries.length,1);
+ assert.deepEqual(backup.entries[0].alsoIn,['app']);
+ assert.deepEqual(backup.settings.recentFilings,['ci','app']);
+});

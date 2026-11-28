@@ -1,0 +1,33 @@
+import 'fake-indexeddb/auto';
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {prepareBulk,inferList} from '../lib/bulk-import.ts';
+import {freshEntry,builtinLists} from '../lib/model.ts';
+import {getLocalData,localRequest,recoveryBackup} from '../lib/local-store.ts';
+Object.assign(globalThis,{window:new EventTarget()});
+const options={destination:'auto',split:'auto',year:'',existing:[],lists:builtinLists};
+test('mixed import preserves reviews, exact ratings, date uncertainty and destinations',()=>{
+ const text='Diary:\n5.5.26: I finished a book.\n\nDream Journal:\nNight 5/6.5: I dreamed of flying.\n\nAlbums:\nFleetwood Mac - Rumours\n- Warm and familiar.\n- 8.65/10\nThe Clash - London Calling\n- Great album.\n- 9/10\n\nTo-dos:\n- Buy milk\n- Call dentist';
+ const {rows}=prepareBulk(text,options);assert.equal(rows.length,6);assert.deepEqual(rows.map(r=>r.entry.listId),['diary','dream-journal','albums','albums','short-term','short-term']);assert.equal(rows[0].entry.entryDate,'2026-05-05');assert.equal(rows[1].entry.entryDate,'');assert.equal(rows[2].entry.rating,8.65);assert(rows[2].entry.content.includes('Warm and familiar.'));assert.equal(rows[0].entry.createdAt,null);
+ assert.equal(prepareBulk(text,{...options,existing:rows.map(r=>r.entry)}).rows.filter(r=>r.included).length,0);
+ assert.equal(inferList('I dreamed of flying'),'dream-journal');
+ assert.equal(prepareBulk('One long note\nwith two lines',options).rows.length,1);
+ assert.equal(prepareBulk('One\nTwo',{...options,split:'lines'}).rows.length,2);
+ assert.equal(prepareBulk('Diary:\n31.2.26: Impossible date',options).rows[0].entry.entryDate,'');
+});
+test('device storage: atomic writes, conflicts, batch trash/restore, dedup and recovery',async()=>{
+ const one={...freshEntry('diary'),title:'Diary test',content:'An original entry.'},two={...freshEntry('albums'),title:'Album test',content:'My review.',rating:8.65};
+ assert.equal((await localRequest('import',{entries:[one,two]})).imported,2);
+ assert.equal((await localRequest('import',{entries:[one,two]})).imported,0);
+ let data=await getLocalData();assert.equal(data.entries.length,2);assert.equal(data.entries.find(n=>n.id===two.id)?.rating,8.65);
+ const items=data.entries.map(n=>({id:n.id,version:n.version}));
+ await assert.rejects(localRequest('bulk',{operation:'move',listId:'inbox',items:[items[0],{...items[1],version:999}]}));
+ assert.equal((await getLocalData()).entries.find(n=>n.id===one.id)?.listId,'diary');
+ let result=await localRequest('bulk',{operation:'delete',items});assert(result.entries.every((n:any)=>n.deletedAt));
+ const undo=await localRequest('bulk',{operation:'restore',items:result.entries.map((n:any)=>({id:n.id,version:n.version}))});assert(undo.entries.every((n:any)=>!n.deletedAt));
+ await assert.rejects(localRequest('save',{entry:{...one,title:'Stale change',version:1}}));
+ data=await getLocalData();assert(data.recovery.length>0);const recovered=await recoveryBackup(data.recovery[0].id);assert.equal(recovered.entries.length,2);
+ await localRequest('restore-data',{value:recovered,confirm:true});assert.equal((await getLocalData()).entries.length,2);await assert.rejects(localRequest('restore-data',{value:recovered,confirm:false}));
+ data=await getLocalData();const original=data.entries[0];await assert.rejects(localRequest('save',{entry:{...original,entryDate:'2026-02-31'}}));assert.equal((await getLocalData()).entries[0].version,original.version);
+ console.log('Verified device database transaction rollback, soft delete/restore, duplicate skipping, recovery export and invalid date rejection.');
+});

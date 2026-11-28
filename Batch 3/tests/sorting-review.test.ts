@@ -1,0 +1,40 @@
+import 'fake-indexeddb/auto';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {freshEntry,defaultSettings,builtinLists} from '../lib/model.ts';
+import {reviewChanges,reviewDestinations,oldestFirst} from '../lib/collection-tools.ts';
+import {DELETED_DESTINATION} from '../lib/list-tree.ts';
+import {localRequest,getLocalData,exportLocalData} from '../lib/local-store.ts';
+import {prepareBackup} from '../lib/backup-import.ts';
+Object.assign(globalThis,{window:new EventTarget()});
+test('oldest first uses available dates without altering unknown creation dates',()=>{
+ const recent={...freshEntry(),createdAt:'2026-11-16T10:00:00Z'};
+ const older={...freshEntry(),createdAt:null,entryDate:'2025-01-01'};
+ const unknown={...freshEntry(),createdAt:null,importedAt:null};
+ const input=[recent,unknown,older];
+ assert.deepEqual(oldestFirst(input).map(n=>n.id),[older.id,recent.id,unknown.id]);
+ assert.equal(older.createdAt,null);assert.equal(input[0],recent);
+});
+test('sorting stages completion with deletion, saves atomically, and survives export/import',async()=>{
+ await localRequest('restore-data',{confirm:true,value:{entries:[],lists:[],settings:defaultSettings}});
+ const notes=[0,1,2].map(i=>({...freshEntry(),title:'Sorting test '+i}));
+ await localRequest('import',{entries:notes,preserveBackup:true});
+ let data=await getLocalData();
+ const untouched=data.entries.find(n=>n.id===notes[2].id);
+ const changes=reviewChanges(data.entries,{[notes[0].id]:DELETED_DESTINATION},false,()=>'',data.lists,undefined,{[notes[0].id]:true,[notes[1].id]:true});
+ assert.equal(changes.length,2);assert((await getLocalData()).entries.every(n=>!n.completed));
+ await assert.rejects(localRequest('sort-review',{items:[changes[0],{...changes[1],version:999}]}));
+ assert((await getLocalData()).entries.every(n=>!n.deletedAt&&!n.completed));
+ await localRequest('sort-review',{items:changes});
+ data=await getLocalData();assert(data.entries.find(n=>n.id===notes[0].id)?.deletedAt);assert(data.entries.find(n=>n.id===notes[0].id)?.completed);
+ assert(data.entries.find(n=>n.id===notes[1].id)?.completed);assert.deepEqual(data.entries.find(n=>n.id===notes[2].id),untouched);
+ const backup=await exportLocalData();await localRequest('restore-data',{confirm:true,value:{entries:[],lists:[],settings:defaultSettings}});
+ const staged=prepareBackup(backup,[],builtinLists);await localRequest('import',{entries:staged.rows.map(r=>r.entry),preserveBackup:true});
+ const restored=(await getLocalData()).entries.find(n=>n.id===notes[0].id)!;assert(restored.completed&&restored.deletedAt);assert.equal(restored.createdAt,notes[0].createdAt);
+});
+test('nested destinations are accepted only inside their parent folder',()=>{
+ const nested={id:'nested',parentId:'app',name:'Nested',kind:'note' as const,icon:'folder',color:'#123456'};
+ const lists=[...builtinLists,nested,{...nested,id:'archived',deletedAt:'2026-01-01'}];
+ assert(!reviewDestinations(lists).includes(nested));assert(reviewDestinations(lists,"app").includes(nested));assert(!reviewDestinations(lists).some(l=>l.id==='archived'));
+ const note=freshEntry('app');assert.deepEqual(reviewChanges([note],{[note.id]:'nested'},false,()=>'',lists),[]);assert.equal(reviewChanges([note],{[note.id]:'nested'},false,()=>'',lists,'app')[0].listId,'nested');
+});

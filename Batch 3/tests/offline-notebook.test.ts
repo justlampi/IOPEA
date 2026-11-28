@@ -1,0 +1,42 @@
+import 'fake-indexeddb/auto';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {zipSync,strToU8} from 'fflate';
+import {freshEntry,builtinLists,defaultSettings} from '../lib/model.ts';
+import {localRequest,getLocalData,exportLocalData} from '../lib/local-store.ts';
+import {prepareBackup,readBackupZip} from '../lib/backup-import.ts';
+import {prepareBulk} from '../lib/bulk-import.ts';
+import {toggleHabit,habitHistory} from '../lib/note-features.ts';
+import {isBackSwipe,blocksBackSwipe} from '../lib/navigation.ts';
+Object.assign(globalThis,{window:new EventTarget()});
+test('creation is immutable during edits, unknown dates stay unknown, timestamps and habit choices survive a ZIP round trip into empty storage',async()=>{
+ const legacy={...freshEntry('diary'),title:'Old diary',createdAt:'2023-01-02T10:00:00+01:00',updatedAt:'2024-04-05T11:12:13Z',sourceDate:'2.1.23',entryDate:'2023-01-02'};
+ const unknown={title:'Undated old note',content:'Original writing',sourceDate:'Winter 2020',entryDate:'2020-12-01'};
+ const parsed=prepareBackup({entries:[legacy,unknown]},[],builtinLists);
+ await localRequest('import',{entries:parsed.rows.map(r=>r.entry),preserveBackup:true});
+ let state=await getLocalData();const old=state.entries.find(n=>n.id===legacy.id)!;
+ assert.equal(old.updatedAt,legacy.updatedAt);assert.equal(state.entries.find(n=>n.title===unknown.title)?.createdAt,null);assert.equal(state.entries.find(n=>n.title===unknown.title)?.updatedAt,null);
+ const changed=(await localRequest('save',{entry:{...old,title:'Edited diary',createdAt:new Date().toISOString()}})).entry;assert.equal(changed.createdAt,legacy.createdAt);assert.notEqual(changed.updatedAt,legacy.updatedAt);
+ await localRequest('initialize-habits',{});await localRequest('initialize-habits',{});
+ state=await getLocalData();const habits=state.entries.filter(n=>n.listId==='daily-habits');assert.equal(habits.length,7);
+ const read=habits.find(n=>n.title==='Read')!,sport=habits.find(n=>n.title==='Sport')!;
+ await localRequest('save',{entry:{...toggleHabit(read,'2026-10-23',true),habitHidden:true,title:'Read daily'}});
+ await localRequest('save',{entry:{...toggleHabit(sport,'2026-10-23',true),deletedAt:new Date().toISOString()}});
+ const exported=await exportLocalData();assert.equal(exported.settings.habitsInitialized,true);
+ const zip=zipSync({'iopea-backup.json':strToU8(JSON.stringify(exported))});
+ const backup=JSON.parse(readBackupZip(zip).choices[0].text);
+ await localRequest('restore-data',{value:{entries:[],lists:[],settings:defaultSettings},confirm:true});
+ const imported=prepareBackup(backup,[],builtinLists);await localRequest('import',{entries:imported.rows.map(r=>r.entry),lists:imported.lists,settings:imported.settings,preserveBackup:true});
+ const restored=await exportLocalData();assert.equal(restored.entries.length,exported.entries.length);
+ for(const n of exported.entries){const result=restored.entries.find(e=>e.id===n.id)!;for(const key of ['createdAt','updatedAt','importedAt','sourceDate','entryDate','completionDates','habitHidden','deletedAt','title'] as const)assert.deepEqual(result[key],n[key],key+' must survive transfer')}
+ assert.equal(habitHistory(restored.entries,'2026-10-23').length,2);await localRequest('initialize-habits',{});assert.equal((await getLocalData()).entries.length,restored.entries.length);
+ const textImport=prepareBulk('Diary:\n5.5.20: An older entry',{destination:'auto',split:'auto',year:'',existing:[],lists:builtinLists}).rows[0].entry;
+ await localRequest('import',{entries:[textImport]});const textSaved=(await getLocalData()).entries.find(n=>n.id===textImport.id)!;assert.equal(textSaved.createdAt,null);assert.equal(textSaved.updatedAt,null);assert.equal(textSaved.entryDate,'2020-05-05');assert(textSaved.importedAt);
+});
+test('back gesture needs a deliberate rightward swipe and excludes editing, note cards, controls, selection and horizontal scrollers',()=>{
+ assert(isBackSwipe(120,10,350));assert(!isBackSwipe(-120,0,300));assert(!isBackSwipe(120,80,300));assert(!isBackSwipe(70,0,300));assert(!isBackSwipe(120,0,900));
+ const interactive={closest:()=>({})} as unknown as Element;assert(blocksBackSwipe(interactive));
+ const target={closest:()=>null,scrollWidth:100,clientWidth:100,parentElement:null} as unknown as Element;
+ Object.assign(globalThis,{getComputedStyle:()=>({overflowX:'auto'})});Object.assign(window,{getSelection:()=>({toString:()=>''})});assert.equal(blocksBackSwipe(target),false);
+ assert(blocksBackSwipe({...target,scrollWidth:200} as Element));Object.assign(window,{getSelection:()=>({toString:()=> 'selected text'})});assert(blocksBackSwipe(target));
+});
