@@ -1,5 +1,7 @@
 # iopea — offline notebook
 
+[Open IOPEA](https://stately-salmiakki-acb898.netlify.app)
+
 An iPhone-first React PWA for notes, diary, dream journal, tasks, books, albums, daily habits and calendar files. All notes and settings are stored in the existing `commonplace-local-v1` IndexedDB database. No account, notes server, AI model, telemetry, or cloud synchronization is used by this build. The earlier hosted application files in this checkout are not part of the Vite build.
 
 ## Install and update
