@@ -11,7 +11,7 @@ export function searchNotes(entries:Entry[],query:string,lists:List[],today=loca
 export function journalDays(now=new Date()){return [0,-1,-2,-3,-4,1].map(offset=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);return {date:localDate(d),label:offset===0?'Today':offset===1?'Tomorrow':offset===-1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}})}
 export function toggleHabit(n:Entry,date:string,done:boolean){return {...n,completionDates:done?[...new Set([...(n.completionDates||[]),date])].sort():(n.completionDates||[]).filter(d=>d!==date)}}
 export function habitHistory(entries:Entry[],date:string){return entries.filter(n=>n.completionDates?.includes(date))}
-export function bookMatches(n:Entry,filter:string){return filter==='all'||filter==='read'&&n.status==='Read'||filter==='inventory'&&n.bookShelf==='inventory'||filter==='wish'&&(n.bookShelf==='wish'||!n.bookShelf&&n.status==='Want to read')}
+export function bookMatches(n:Entry,filter:string){return filter==='all'||filter==='read'&&n.status==='Read'||filter==='reading'&&n.status==='Reading'||filter==='want'&&n.status==='Want to read'||filter==='inventory'&&n.bookShelf==='inventory'||filter==='wish'&&(n.bookShelf==='wish'||!n.bookShelf&&n.status==='Want to read')}
 export function entryDetails(n:Entry):string[]{
  return [
   `Written: ${n.createdAt||'Unknown (imported entry)'}`,`Updated: ${n.updatedAt||'Unknown'}`,

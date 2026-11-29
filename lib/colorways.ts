@@ -7,3 +7,12 @@ export const colorways:Record<string,string[]>={
  night:['#73AAFF','#FF729C','#56D6C4','#E7B755','#B394FB','#F89070']
 };
 export const firstQuote='To be like the rock that the waves keep crashing over';
+
+export const extraColorways:Record<string,string[]>={
+ tillman:['#E95162','#D78625','#2588CE'],
+ 'tillman-dark':['#FF8391','#F6B75F','#70BBFF'],
+ paper:['#187AA6','#637A24','#A346A4'],
+ mist:['#426EBD','#497E77','#A35285'],
+ sand:['#9A4F71','#6B803A','#B46B32'],
+ night:['#7ED472','#F486CC','#79C8FF'],
+};

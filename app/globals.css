@@ -350,3 +350,24 @@ html[data-font=modern-serif]{--writing-font:Baskerville,"Times New Roman",serif}
 html[data-font=grotesk]{--writing-font:"Helvetica Neue",Helvetica,Arial,sans-serif}
 .font-preview{border:1px solid var(--border);text-align:left}
 .font-preview p{margin-top:.35em;font:inherit;color:var(--foreground)}
+.note-options [role="menuitem"] {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 3px;
+}
+.task-priorities { display: flex; gap: 4px; margin-left: auto; }
+.task-priorities button {
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--urgency) 53%, transparent 57%);
+}
+.task-priorities button[data-priority="high"] { --urgency: #ef5350; }
+.task-priorities button[data-priority="normal"] { --urgency: #eab630; }
+.task-priorities button[data-priority="low"] { --urgency: #42bf78; }
+.task-priorities button[aria-pressed="true"] { border-color: var(--urgency); }
+.note-filing-options { display: grid; gap: 6px; max-height: 45dvh; overflow: auto; }
+.note-filing-options label { display: flex; gap: 8px; align-items: center; }
+.sort-more { display: block; margin-left: auto; }
+.note-view-controls .sort-picker { margin-left: auto; }
