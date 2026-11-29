@@ -7,3 +7,17 @@ dist/
 *.log
 .env*
 !.env.example
+
+# Local workspace data and tooling
+*.pem
+/local-data/
+/.sites-runtime/
+/.agents/
+/.codex/
+/outputs/
+/work/
+/.wrangler/
+/.vinext/
+/.vercel/
+/coverage/
+/out/
