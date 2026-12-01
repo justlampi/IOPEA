@@ -371,3 +371,8 @@ html[data-font=grotesk]{--writing-font:"Helvetica Neue",Helvetica,Arial,sans-ser
 .note-filing-options label { display: flex; gap: 8px; align-items: center; }
 .sort-more { display: block; margin-left: auto; }
 .note-view-controls .sort-picker { margin-left: auto; }
+
+.note-filing-dialog .topic-grid{max-height:48dvh}
+.note-filing-dialog .topic-tile{min-height:76px;padding:10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;font-size:13px;background:color-mix(in srgb,var(--topic-color) 20%,var(--card))}
+.note-filing-dialog .topic-tile[aria-pressed=true]{background:color-mix(in srgb,var(--topic-color) 37%,var(--card))}
+.note-filing-dialog .topic-tile i{background:var(--topic-color)}
