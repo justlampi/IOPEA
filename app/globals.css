@@ -586,3 +586,118 @@ html[data-list-fill=outline] .workspace :is(.note-row,.list-preview) { backgroun
 @media (width < 420px) {
   .book-index button { grid-template-columns:minmax(0,1fr)!important }
 }
+
+.calendar-activity-disclosure {
+  margin:22px 0 8px;
+  border:1px solid var(--border);
+  border-radius:var(--surface-radius);
+  background:var(--card);
+  overflow:hidden;
+}
+.activity-toggle {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:62px;
+  padding:12px 16px;
+  text-align:left;
+  font-weight:650;
+  color:var(--foreground);
+  background:color-mix(in srgb,var(--primary) 8%,var(--card));
+}
+.activity-toggle:focus-visible { outline-offset:-4px }
+.activity-toggle>svg { flex:none; color:var(--primary) }
+.activity-toggle>span { flex:1 }
+.activity-toggle small { display:block; font-size:12px; font-weight:400; color:var(--muted-foreground) }
+.activity-toggle>svg:last-child { transition:transform 180ms ease }
+.activity-toggle[aria-expanded=true]>svg:last-child { transform:rotate(180deg) }
+.calendar-activity { padding:clamp(12px,4vw,25px); border-top:1px solid var(--border) }
+.activity-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:13px }
+.activity-heading h2 { font-size:18px; font-weight:680; letter-spacing:-.02em }
+.activity-heading select { max-width:min(100%,190px) }
+.activity-month { display:flex; align-items:center; gap:5px }
+.activity-month .iconbutton { min-width:40px; min-height:40px }
+.activity-totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:14px }
+.calendar-activity [data-event=written] { --event-color:var(--primary) }
+.calendar-activity [data-event=completed] { --event-color:#51b88d }
+.calendar-activity [data-event=deleted] { --event-color:#e58198 }
+.calendar-activity [data-event=imported] { --event-color:#d6a64f }
+.activity-totals>div {
+  border:1px solid color-mix(in srgb,var(--event-color) 45%,var(--border));
+  border-radius:12px;
+  background:color-mix(in srgb,var(--event-color) 11%,var(--card));
+  padding:7px 3px;
+  text-align:center;
+}
+.activity-totals small { display:block; color:var(--muted-foreground); font-size:clamp(9px,2.7vw,12px) }
+.activity-totals strong { font-weight:680; font-size:clamp(16px,5vw,24px); font-variant-numeric:tabular-nums }
+.activity-modes button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:40px }
+.activity-hint { color:var(--muted-foreground); font-size:12px; line-height:1.55; margin:9px 0 }
+.activity-map {
+  position:relative;
+  width:100%;
+  max-width:440px;
+  aspect-ratio:1;
+  margin:12px auto;
+  border:1px solid var(--border);
+  border-radius:24px;
+  isolation:isolate;
+  background:
+    radial-gradient(circle,color-mix(in srgb,var(--primary) 17%,transparent),transparent 65%),
+    radial-gradient(circle,color-mix(in srgb,var(--foreground) 15%,transparent) 1px,transparent 1px) center / 20px 20px,
+    var(--background);
+}
+.activity-edge { position:absolute; height:2px; opacity:.42; transform-origin:left center; pointer-events:none }
+.activity-dot {
+  position:absolute;
+  width:11%;
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+}
+.activity-dot::before {
+  content:"";
+  width:72%;
+  height:72%;
+  border-radius:50%;
+  background:var(--dot-color);
+  border:2px solid color-mix(in srgb,var(--dot-color) 78%,white);
+  box-shadow:0 2px 6px #0003;
+  transition:transform 180ms ease;
+}
+.activity-dot[data-deleted]::before { background:var(--background); border-color:var(--dot-color) }
+.activity-dot:is(:hover,:focus-visible)::before { transform:scale(1.13) }
+.activity-dot:active { transform:translate(-50%,-50%) scale(.94) }
+.activity-pagination,.activity-legend { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 12px; font-size:12px; color:var(--muted-foreground) }
+.activity-legend { padding:8px 0 }
+.activity-legend span { display:inline-flex; align-items:center; gap:5px }
+.activity-legend i,.activity-items i { width:8px; height:8px; border-radius:50%; flex:none }
+.activity-plot { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px; padding:6px 0 25px }
+.activity-axis { display:flex; flex-direction:column; justify-content:space-between; font-size:10px; color:var(--muted-foreground) }
+.activity-bars {
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(var(--day-count),minmax(0,1fr));
+  height:clamp(112px,28vw,185px);
+  border-block:1px solid var(--border);
+  background:linear-gradient(transparent calc(50% - .5px),var(--border) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px));
+}
+.activity-bars button { position:relative; min-width:0; display:flex; align-items:flex-end; padding:0 1px; border-radius:3px 3px 0 0 }
+.activity-bars button:is(:hover,[aria-pressed=true]) { background:color-mix(in srgb,var(--primary) 17%,transparent) }
+.activity-bars button:focus-visible { z-index:1; outline-offset:0 }
+.activity-bar-stack { width:100%; display:flex; flex-direction:column-reverse; border-radius:3px 3px 0 0; overflow:hidden }
+.activity-bar-stack i { display:block; background:var(--event-color) }
+.activity-bars small { position:absolute; inset:auto auto -18px 50%; transform:translateX(-50%); font-size:10px; color:var(--muted-foreground) }
+.activity-day-picker { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; font-size:13px }
+.activity-day-picker select { min-height:42px; max-width:100% }
+.activity-empty { color:var(--muted-foreground); font-size:13px; padding:15px 3px }
+.activity-items { display:grid; gap:5px; margin:10px 0 }
+.activity-items button { display:flex; gap:9px; align-items:center; width:100%; min-height:44px; padding:8px 10px; text-align:left; background:var(--sidebar); border-radius:12px }
+.activity-items button:hover { background:var(--accent) }
+.activity-items button>span { flex:1; min-width:0; overflow-wrap:anywhere }
+.activity-items strong { display:block; font-size:13px }
+.activity-items small { display:block; font-size:11px; color:var(--muted-foreground) }
+.activity-items svg { flex:none; color:var(--primary) }
