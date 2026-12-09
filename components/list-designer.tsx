@@ -1,4 +1,4 @@
-import {colorways} from '@/lib/colorways'; import {ListColorPicker} from '@/components/list-color-picker';
+import {suggestedListColors} from '@/lib/colorways'; import {ListColorPicker} from '@/components/list-color-picker';
 import {subtreeIds,listPath} from '@/lib/list-tree';
 import {useState} from 'react';
 import {BookOpen,Disc3,CheckCheck,PenLine,Moon,Link2} from 'lucide-react';
@@ -8,8 +8,8 @@ import {layouts,listLayout,relatedLists,type Layout} from '@/lib/organization';
 import type {List} from '@/lib/model';
 const symbols={note:PenLine,diary:PenLine,dream:Moon,task:CheckCheck,book:BookOpen,album:Disc3};
 export function ListDesigner({theme,lists,editing,initialFolder='',onClose,onSave,onDelete}:{theme:string;lists:List[];editing?:List;initialFolder?:string;onDelete?:(list:List)=>Promise<void>;onClose:()=>void;onSave:(list:List)=>Promise<void>}){
- const palette=colorways[theme]||colorways.paper;
- const [color,setColor]=useState(editing?.color||palette[0]);
+ const palette=suggestedListColors(theme);
+ const [color,setColor]=useState(()=>editing?.color||palette.find(color=>!lists.some(list=>list.color.toLowerCase()===color.toLowerCase()))||palette[0]);
  const [folder,setFolder]=useState(editing?.parentId||initialFolder),[confirmDelete,setConfirmDelete]=useState(false);
  const [name,setName]=useState(editing?.name||''),[layout,setLayout]=useState<Layout>(listLayout(editing)),[linked,setLinked]=useState<string[]>(editing?relatedLists(editing.id,lists).map(l=>l.id):[]),[status,setStatus]=useState(editing?.defaultStatus||''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  async function save(){setBusy(true);setError('');try{const template=layouts.find(l=>l.id===layout)!;await onSave({id:editing?.id||crypto.randomUUID(),...editing,name:name.trim(),parentId:folder||undefined,folder:undefined,layout,kind:template.kind,icon:template.icon,color,linkedListIds:linked,defaultStatus:['book','album'].includes(layout)?status:''});onClose()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
