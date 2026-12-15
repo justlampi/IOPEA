@@ -701,3 +701,62 @@ html[data-list-fill=outline] .workspace :is(.note-row,.list-preview) { backgroun
 .activity-items strong { display:block; font-size:13px }
 .activity-items small { display:block; font-size:11px; color:var(--muted-foreground) }
 .activity-items svg { flex:none; color:var(--primary) }
+
+/* Keep navigation legible across the notebook color themes. */
+[data-slot=sidebar-inner], .mobile-sidebar {
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--accent);
+  color: var(--foreground);
+}
+.navlabel, .navitem > span:last-child { color:var(--muted-foreground) }
+.navitem > span:last-child { font-variant-numeric:tabular-nums }
+[data-slot=sidebar-footer] { border-top:1px solid var(--border) }
+.desktop-navigation, .shortcut { display:none }
+.workspace .search:focus-within, .capture:focus-within { border-color:var(--primary) }
+.capture textarea::placeholder { color:var(--muted-foreground); opacity:.85 }
+.workspace .organize-pill {
+  background:var(--accent);
+  color:var(--foreground);
+  border:1px solid var(--border);
+}
+.organize-pill:hover { border-color:var(--primary) }
+
+@media (min-width:768px) {
+  .desktop-navigation { display:grid; gap:2px }
+  .desktop-navigation [aria-current] { background:var(--accent); color:var(--primary); font-weight:600 }
+  .desktop-navigation .navitem, .sidebar-list .navitem {
+    min-height:38px;
+    padding:5px 12px;
+    gap:10px;
+    font-size:14px;
+    overflow-wrap:anywhere;
+  }
+  .sidebar-list .navitem > svg { width:16px; height:16px; padding:5px }
+  .navsection { padding:0 10px 12px }
+  .navlabel { padding:8px 21px 0; font-size:11px }
+  .workspace .topbar { min-height:60px; padding:10px 22px; gap:12px }
+  .workspace .topbar .search { min-height:38px; padding:7px 12px; border-radius:11px }
+  .topbar .search input { font-size:14px }
+  .topbar .sync-label { margin-right:auto; font-size:12px }
+  .main-inner { max-width:1024px; padding:32px clamp(24px,4vw,56px) 64px }
+  .pageheading h1 { font-size:36px; overflow-wrap:anywhere }
+  .pageheading .eyebrow { display:none }
+  .workspace .capture:not(.capture-expanded) textarea { min-height:112px }
+  .workspace .capture { padding:12px 20px 10px }
+  .workspace .organize-pill { width:fit-content; padding:7px 13px; font-size:13px }
+  .workspace .empty-state { padding:28px 16px }
+  .workspace .empty-state [data-slot=empty-title] { font-family:inherit; font-size:18px; font-weight:550; color:var(--foreground) }
+}
+@media (min-width:1024px) {
+  .topbar .search { max-width:520px }
+  .shortcut {
+    display:block;
+    white-space:nowrap;
+    padding:1px 5px;
+    border:1px solid var(--border);
+    border-radius:5px;
+    font:12px/1.4 system-ui;
+    color:var(--muted-foreground);
+  }
+  .list-overview { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px }
+}
