@@ -1,31 +1,25 @@
 # Wrytten
 
-Wrytten is a local-first handwriting notebook. Open `/wrytten` in IOPEA or run the standalone app in the Wrytten folder. Upload a photo, frame the main page so the facing page and surroundings stay outside the crop, then read and review it. The app keeps the full photo, transcript, and editable original/corrected word pairs in this browser.
-
-## Run the standalone app
-
-In the Wrytten folder, install dependencies and start the local app:
-
-```sh
-npm install
-npm run dev
-```
-
-Open the local address printed by Vite. For a production build, run `npm run build`. The model is included locally and loads the first time you choose **Crop & read page**; it does not need to be fetched from a model host at runtime.
+Wrytten is a local-first handwriting notebook inside the IOPEA app. Open `/wrytten`, choose English, German, or both, and upload a page photo. Images are resized in the browser, recognition runs in a browser worker, and the page, transcript, and manual corrections are kept in this browser's local storage. Nothing is sent to a Wrytten server.
 
 ## Recognition models
 
-The app includes two pretrained OCR paths:
+The first version uses the project's bundled Tesseract.js LSTM OCR data at `public/ocr/eng.traineddata` and `public/ocr/deu.traineddata`. These are general OCR models, not handwriting-specialized models. They let the review flow work offline immediately, but handwriting accuracy will vary. A clean, cropped page photo helps; the current pass recognizes a page at once and does not reliably isolate the main sheet from nearby writing. Check every result against the image.
 
-- English handwriting: the local [Xenova TrOCR Small handwritten ONNX conversion](https://huggingface.co/Xenova/trocr-small-handwritten), quantized for browser inference. TrOCR recognizes individual lines. Wrytten uses Tesseract to find line boxes inside the crop, then sends each line to TrOCR in reading order. Model weights are served from `public/models/trocr-small-handwritten` (about 65 MB), with the upstream model card copied beside them.
-- German or mixed German/English: the bundled Tesseract.js LSTM OCR data at `public/ocr/deu.traineddata` and `public/ocr/eng.traineddata`. These are general OCR models, not handwriting-specialized German models.
+For handwriting-specific recognition, the intended next model is [Microsoft TrOCR base handwritten](https://huggingface.co/microsoft/trocr-base-handwritten), released under MIT. TrOCR is a line recognizer: a page layout/line detection step must first find and crop lines, then order them. It is not a whole-page detector by itself. The community ONNX conversion can be used from JavaScript with Transformers.js, but its model weights are large and are not vendored in this repo yet. Once downloaded, keep its model card and license with the model files.
 
-TrOCR is English-only and was pretrained on IAM handwriting. It may still make substantial errors on your cursive handwriting, graph paper, red ink, or crossed-out text. The page frame prevents the neighboring page from being recognized; it is a rectangular crop and does not yet correct perspective or curved paper. Check results against the original.
+Example to fetch the upstream model weights for local experimentation (requires the Hugging Face CLI and network access):
+
+```sh
+hf download microsoft/trocr-base-handwritten --local-dir app/wrytten/models/trocr-base-handwritten
+```
+
+For browser inference, use an ONNX conversion such as `onnx-community/trocr-base-handwritten-ONNX` and a compatible Transformers.js version. The current app does not load that ONNX model yet; it uses the included bilingual Tesseract models until page layout, line crops, and the correct model bundle are integrated. The per-word review data provides the human correction loop that a later fine-tuning pipeline can export.
 
 ## Training data and privacy
 
-Corrections currently remain on the device and are not automatically used to train a model. **Export corrections** downloads a JSON annotation bundle with each page image, the original model reading, corrected text, and word-level pairs. This is a starting point for annotation and fine-tuning; it does not yet align individual words to image crops. Keep personal pages out of any public dataset unless their owner chooses to share them.
+Corrections currently remain on the device and are not automatically used to train a model. Before fine-tuning, export reviewed page/line image crops paired with the corrected transcription, and keep personal pages out of any public dataset unless their owner explicitly chooses to share them. The current word editor is a review surface; it does not yet create labeled image crops per word.
 
 ## Storage
 
-Page images and text are stored in browser `localStorage` under `wrytten-notes-v1`. Browser storage can be cleared by the user or browser, and large libraries can reach its quota. Export/backup and multi-device sync are not implemented yet. Images are downscaled before saving; the un-cropped photo is retained for review.
+Page images and text are stored in browser `localStorage` under `wrytten-notes-v1`. Browser storage can be cleared by the user or browser, and large libraries can reach its quota. Export/backup and multi-device sync are not implemented yet.
