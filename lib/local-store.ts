@@ -58,9 +58,22 @@ export async function getLocalData(){const database=await db(),tx=database.trans
 export async function exportLocalData(){const data=await getLocalData();return {format:"commonplace",version:2,exportedAt:new Date().toISOString(),entries:[...data.entries].sort((a,b)=>a.listId.localeCompare(b.listId)||(a.entryDate||a.createdAt||a.importedAt||"").localeCompare(b.entryDate||b.createdAt||b.importedAt||"")),lists:data.lists.filter(l=>!builtinLists.some(b=>b.id===l.id)||l.deletedAt||l.parentId),settings:data.settings}}
 function fingerprint(n:Entry){return JSON.stringify([n.title.trim(),n.content.trim(),n.creator,n.rating])}
 function conflict(){throw Error("Some notes changed in another window. Your draft is safe. Refresh and try again.")}
-export async function localRequest(action:string,input:Record<string,unknown>):Promise<any>{
+type Responses={
+ save:{entry:Entry;revision?:number}
+ settings:{settings:Settings}
+ list:{list:List}
+ bulk:{entries:Entry[];changed:number;list?:List}
+ 'sort-review':{entries:Entry[];changed:number;filingCounts?:Settings['filingCounts'];recentFilings?:string[]}
+ 'split-note':{entries:(Entry&{splitFromId:string})[];original:Entry}
+ 'clear-scope':{changed:number}
+ 'delete-folder':{changed:number}
+ 'restore-data':{restored:number}
+ import:{imported:number;skipped:number;settingsRestored:boolean}
+}
+export function localRequest<K extends string>(action:K,input:Record<string,unknown>):Promise<K extends keyof Responses?Responses[K]:unknown>
+export async function localRequest(action:string,input:Record<string,unknown>):Promise<unknown>{
  const database=await db();return new Promise((resolve,reject)=>{
-  const tx=database.transaction(["data","recovery","recovery-meta"],"readwrite"),data=tx.objectStore("data"),history=tx.objectStore("recovery"),historyMeta=tx.objectStore("recovery-meta");let result:any,error:unknown;
+  const tx=database.transaction(["data","recovery","recovery-meta"],"readwrite"),data=tx.objectStore("data"),history=tx.objectStore("recovery"),historyMeta=tx.objectStore("recovery-meta");let result:unknown,error:unknown;
   const request=data.get("main");request.onsuccess=()=>{
    try{
     const previous:State=request.result||empty(),state:State={...previous,entries:[...previous.entries],lists:[...previous.lists],settings:{...previous.settings}},now=new Date().toISOString();

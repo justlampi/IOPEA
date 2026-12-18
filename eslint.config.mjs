@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "dist-local/**",
+    "public/ocr/**", // Generated Tesseract distribution
     "out/**",
     "build/**",
     "next-env.d.ts",

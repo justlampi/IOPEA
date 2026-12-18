@@ -7,7 +7,8 @@ export function DiaryScanner({open,onOpenChange,language,onDraft}:{open:boolean;
  const [preview,setPreview]=useState(""),[file,setFile]=useState<File|null>(null),[text,setText]=useState(""),[status,setStatus]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[date,setDate]=useState(""),[list,setList]=useState("diary");
  const worker=useRef<Worker|null>(null),cancelled=useRef(false);
  useEffect(()=>()=>{void worker.current?.terminate()},[]);
- useEffect(()=>{if(!file){setPreview("");return}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url)},[file]);
+ function chooseFile(value:File|null){setFile(value);setPreview(value?URL.createObjectURL(value):"")}
+ useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview]);
  async function scan(){
   if(!file||busy)return;setBusy(true);setError("");cancelled.current=false;setStatus("Preparing text recognition…");
   try{
@@ -18,9 +19,9 @@ export function DiaryScanner({open,onOpenChange,language,onDraft}:{open:boolean;
   }catch(e){if(!cancelled.current)setError(e instanceof Error?e.message:"Couldn’t read this image.")}
   finally{await worker.current?.terminate();worker.current=null;setBusy(false)}
  }
- function draft(){const n=freshEntry(list);n.createdAt=null;n.importedAt=new Date().toISOString();n.entryDate=date;n.title=(list==="diary"?"Diary":"Dream")+(date?" · "+date:" · scanned page");n.content=text;n.dateNote=date?"Date supplied while scanning.":"Original date unknown.";onDraft(n);onOpenChange(false);setText("");setFile(null);setStatus("");setDate("")}
+ function draft(){const n=freshEntry(list);n.createdAt=null;n.importedAt=new Date().toISOString();n.entryDate=date;n.title=(list==="diary"?"Diary":"Dream")+(date?" · "+date:" · scanned page");n.content=text;n.dateNote=date?"Date supplied while scanning.":"Original date unknown.";onDraft(n);onOpenChange(false);setText("");chooseFile(null);setStatus("");setDate("")}
  return <Dialog open={open} onOpenChange={v=>{if(!busy)onOpenChange(v)}}><DialogContent className="app-dialog scan-dialog"><DialogTitle>From paper to your journal.</DialogTitle><DialogDescription>Photograph a page or choose an image. Recognition happens on this device; the photo is never uploaded.</DialogDescription><p className="helper-copy">Best with printed text and clear lettering. Handwriting may need substantial correction. You can also paste text copied using your iPhone’s Live Text.</p>
- <div className="data-buttons"><label className="secondary">Take a photo<input aria-label="Photograph diary page" className="sr-only" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setError("")}}/></label><label className="secondary">Choose image<input aria-label="Choose diary image" className="sr-only" type="file" accept="image/*" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setError("")}}/></label></div>
+ <div className="data-buttons"><label className="secondary">Take a photo<input aria-label="Photograph diary page" className="sr-only" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e=>{chooseFile(e.target.files?.[0]||null);setError("")}}/></label><label className="secondary">Choose image<input aria-label="Choose diary image" className="sr-only" type="file" accept="image/*" disabled={busy} onChange={e=>{chooseFile(e.target.files?.[0]||null);setError("")}}/></label></div>
  {preview&&<img className="scan-preview" src={preview} alt="Selected diary page"/>}
  {file&&<button className="primary" disabled={busy} onClick={scan}>{busy?"Reading the page…":text?"Read & append this page":"Read this page"}</button>}
  {status&&<p role="status" className="helper-copy">{status}</p>}{error&&<p className="error-banner" role="alert">{error}</p>}

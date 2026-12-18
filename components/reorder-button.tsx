@@ -1,7 +1,7 @@
-import {useEffect,useRef,type ButtonHTMLAttributes} from 'react';
+import {useLayoutEffect,useEffect,useRef,type ButtonHTMLAttributes} from 'react';
 
 export function ReorderButton({id,onMove,children,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{id:string;onMove:(id:string,target:string)=>void}){
- const ref=useRef<HTMLButtonElement>(null),move=useRef(onMove);move.current=onMove;
+ const ref=useRef<HTMLButtonElement>(null),move=useRef(onMove);useLayoutEffect(()=>{move.current=onMove},[onMove]);
  useEffect(()=>{
   const button=ref.current!,card=button.closest<HTMLElement>('[data-reorder-list]')!;
   let timer:ReturnType<typeof setTimeout>|undefined,held=false,suppress=false,x=0,y=0,target:HTMLElement|null=null;

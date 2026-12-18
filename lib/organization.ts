@@ -20,7 +20,7 @@ export function taskGroups(entries:Entry[],now=new Date(),weekStart='monday'){
  const today=localDate(now),tomorrow=localDate(day(now,1)),week=dateShortcuts(now,weekStart)[2].date,nextWeekEnd=localDate(day(new Date(week+'T12:00:00'),7)),nextMonth=localDate(new Date(now.getFullYear(),now.getMonth()+1,1)),afterNextMonth=localDate(new Date(now.getFullYear(),now.getMonth()+2,1));
  const labels=['Overdue','Today','Tomorrow','This week','Next week','This month','Next month','Later','No date','Completed'];
  const groups=labels.map(label=>({label,entries:[] as Entry[]}));
- for(const entry of entries){const d=entry.dueDate;let index=entry.completed?9:!d?8:d<today?0:d===today?1:d===tomorrow?2:d<week?3:d<nextWeekEnd?4:d<nextMonth?5:d<afterNextMonth?6:7;groups[index].entries.push(entry)}
+ for(const entry of entries){const d=entry.dueDate;const index=entry.completed?9:!d?8:d<today?0:d===today?1:d===tomorrow?2:d<week?3:d<nextWeekEnd?4:d<nextMonth?5:d<afterNextMonth?6:7;groups[index].entries.push(entry)}
  for(const group of groups)group.entries.sort((a,b)=>(a.dueDate||'9999').localeCompare(b.dueDate||'9999')||Number(b.pinned)-Number(a.pinned)||a.title.localeCompare(b.title));
  return groups.filter(g=>g.entries.length);
 }

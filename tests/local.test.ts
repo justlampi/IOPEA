@@ -23,8 +23,8 @@ test('device storage: atomic writes, conflicts, batch trash/restore, dedup and r
  const items=data.entries.map(n=>({id:n.id,version:n.version}));
  await assert.rejects(localRequest('bulk',{operation:'move',listId:'inbox',items:[items[0],{...items[1],version:999}]}));
  assert.equal((await getLocalData()).entries.find(n=>n.id===one.id)?.listId,'diary');
- let result=await localRequest('bulk',{operation:'delete',items});assert(result.entries.every((n:any)=>n.deletedAt));
- const undo=await localRequest('bulk',{operation:'restore',items:result.entries.map((n:any)=>({id:n.id,version:n.version}))});assert(undo.entries.every((n:any)=>!n.deletedAt));
+ const result=await localRequest('bulk',{operation:'delete',items});assert(result.entries.every((n)=>n.deletedAt));
+ const undo=await localRequest('bulk',{operation:'restore',items:result.entries.map((n)=>({id:n.id,version:n.version}))});assert(undo.entries.every((n)=>!n.deletedAt));
  await assert.rejects(localRequest('save',{entry:{...one,title:'Stale change',version:1}}));
  data=await getLocalData();assert(data.recovery.length>0);const recovered=await recoveryBackup(data.recovery[0].id);assert.equal(recovered.entries.length,2);
  await localRequest('restore-data',{value:recovered,confirm:true});assert.equal((await getLocalData()).entries.length,2);await assert.rejects(localRequest('restore-data',{value:recovered,confirm:false}));

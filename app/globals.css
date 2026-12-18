@@ -568,7 +568,7 @@ html[data-list-fill=outline] .workspace :is(.note-row,.list-preview) { backgroun
     content:"";
     position:absolute;
     inset:var(--nav-inset) auto var(--nav-inset) var(--nav-inset);
-    width:calc((100% - 2 * var(--nav-inset)) / 3);
+    width:calc((100% - 2 * var(--nav-inset)) / 4);
     border-radius:999px;
     background:var(--accent);
     transform:translateX(var(--tab-offset));
@@ -760,3 +760,85 @@ html[data-list-fill=outline] .workspace :is(.note-row,.list-preview) { backgroun
   }
   .list-overview { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px }
 }
+
+/* Shared notebook interactions */
+.workspace { font-variant-numeric:tabular-nums }
+.workspace :is(h1,h2,h3) { text-wrap:balance }
+.phone-navigation { grid-template-columns:repeat(4,minmax(0,1fr))!important }
+.phone-navigation[data-current-tab=memory] { --tab-offset:300% }
+.phone-navigation [aria-current],.memory-bar [aria-pressed=true] { font-weight:700 }
+.memory-bar [aria-pressed=true],.calendar-grid .calendar-cell.selected { box-shadow:inset 0 0 0 2px var(--primary) }
+.workspace.view-all .entries-layout .note-row { padding:10px 14px; gap:4px; margin-bottom:7px }
+.workspace.view-all .entries-layout .note-writing { font-size:max(14px,calc(var(--writing-size) - 2px)); line-height:1.48; max-width:74ch }
+.view-all .note-body:not(.hide-preview) .note-writing { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; overflow:hidden }
+@media(prefers-reduced-motion:no-preference) {
+ .workspace :is(.secondary,.iconbutton,.capture-submit),.phone-navigation button {transition:scale .16s cubic-bezier(.22,1,.36,1)}
+ .workspace :is(.secondary,.iconbutton,.capture-submit):active,.phone-navigation button:active {scale:.97}
+ .memory-info {animation:memory-in .2s cubic-bezier(.22,1,.36,1)}
+}
+@keyframes memory-in {from {opacity:0;transform:translateY(-5px)}}
+.memory-bar {display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:14px}
+.memory-bar label {display:grid;gap:4px;font-size:13px;min-width:0;max-width:100%}
+.memory-bar label:has([type=checkbox]) {display:flex;align-items:center;min-height:36px}
+.memory-bar :is(select,input:not([type=checkbox])) {background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:11px;padding:7px 10px;font-size:16px;min-width:0;width:100%;height:42px}
+.memory-bar button,.memory-bar summary {min-height:38px;cursor:pointer;overflow-wrap:anywhere}
+.memory-bar button:not(.secondary,.iconbutton) {color:var(--primary);padding:4px}
+.memory-filters[open] {flex-basis:100%}
+.memory-filters summary {width:fit-content}
+.memory-map {position:relative;background:color-mix(in srgb,var(--card) 86%,transparent);border:1px solid var(--border);border-radius:22px;overflow:hidden}
+.memory-map>svg {width:100%;height:clamp(310px,53svh,630px);display:block;touch-action:none;user-select:none;cursor:grab}
+.memory-map text {text-anchor:middle;fill:var(--foreground);font:500 14px system-ui;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.memory-map g[role] {cursor:pointer}
+.memory-map g[role]:focus-visible circle:first-of-type {stroke:currentColor;stroke-width:3}
+.map-tools {position:absolute;bottom:10px;right:10px;display:flex;background:var(--card);border-radius:12px;border:1px solid var(--border)}
+.map-tools button {padding:10px}
+.memory-info,.day-habits {padding:14px;background:var(--card);border-radius:16px;overflow-wrap:anywhere;margin:10px 0}
+.memory-info p {max-width:68ch;font-size:15px;line-height:1.55}
+.memory-info h3 {font-weight:600}
+.day-habits summary {cursor:pointer}
+.memory-info {scroll-margin-bottom:calc(95px + env(safe-area-inset-bottom));max-height:40svh;overflow:auto}
+.memory-info h3 {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.memory-bar button:disabled {opacity:.45}
+
+/* The stage stays in flow while the same editor contracts into the feed. */
+.workspace.view-all .main-inner {padding-top:0;min-height:calc(200svh - 240px);overflow-anchor:none}
+.writing-stage {
+ position:relative;height:max(250px,calc(100svh - var(--iopea-bar-height,66px)));
+ margin-bottom:16px;--open:1;--remaining:calc(100svh - 252px)
+}
+.workspace.view-all .writing-stage .capture {
+ position:sticky;top:calc(var(--iopea-bar-height,66px) + 10px);
+ display:flex;flex-direction:column;margin:0;padding:10px 15px;
+ height:calc(166px + var(--remaining));border-radius:20px;
+ translate:calc(var(--center-shift,0px) * var(--open)) 0;
+ border-color:color-mix(in srgb,var(--foreground) 12%,transparent)
+}
+.workspace.view-all .writing-stage .capture textarea {
+ min-height:0;flex:1;resize:none;margin:0 auto;width:100%;max-width:68ch;
+ padding:6px 0;font-size:max(16px,var(--writing-size));line-height:1.55
+}
+.writing-stage .capture-hint {display:none}
+.writing-stage .capture-heading {min-height:38px}
+.writing-stage .capture-bottom {min-height:49px}
+.writing-stage[data-page] .capture-heading,
+.writing-stage[data-page] .capture:not(:focus-within) .capture-bottom {visibility:hidden}
+.workspace.view-all .writing-stage[data-page] .capture {
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;backdrop-filter:none;
+ max-height:calc(100svh - var(--iopea-bar-height,66px) - var(--keyboard,0px) - 46px)
+}
+.writing-stage:has(.capture-options) {height:auto;padding-top:var(--travel);min-height:186px}
+.workspace.view-all .writing-stage:has(.capture-options) textarea {flex:none;height:76px}
+.workspace.view-all .writing-stage:has(.capture-options) .capture {position:relative;top:10px;height:auto;max-height:none;translate:none}
+.writing-stage:has(.capture-options) :is(.capture-heading,.capture-bottom) {visibility:visible!important}
+.reveal-notes {position:absolute;bottom:calc(6px + env(safe-area-inset-bottom));left:calc(50% + var(--center-shift,0px));translate:-50% 0;width:48px;height:44px;display:grid;place-items:center;color:var(--muted-foreground)}
+html:not([data-writing]) .reveal-notes,.writing-stage:has(.capture-options) .reveal-notes {display:none}
+html:has(.writing-stage) :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-container]) {opacity:var(--chrome,0)}
+html[data-writing] :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-container]) {pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .writing-stage .capture {transition:background-color .2s,border-color .2s,box-shadow .2s}
+ .writing-stage :is(.capture-heading,.capture-bottom) {transition:opacity .2s}
+ .writing-stage[data-page]:not(:has(.capture-options)) .capture-heading,
+ .writing-stage[data-page] .capture:not(:focus-within,:has(.capture-options)) .capture-bottom {opacity:0}
+ .writing-stage[data-compact] .capture {animation:writing-settle .38s cubic-bezier(.22,1,.36,1)}
+}
+@keyframes writing-settle {0%{scale:1}32%{scale:1.008 .964}65%{scale:.998 1.012}100%{scale:1}}

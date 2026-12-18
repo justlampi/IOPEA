@@ -24,11 +24,21 @@ A rightward swipe in noninteractive main-content space goes to the prior page. I
 
 Daily habits start with Sport, Read, Meditate, Say something nice, Creatine, Duo and Chess. Existing habits remain. Customize habits supports add, rename, hide, soft-delete and restore. Hidden/deleted habits retain completionDates and appear in the archive for dates completed. Initialization runs only once and its marker is backed up, so removed defaults do not reappear on transfer.
 
-The Daily page combines habits with a separate amber agenda, with Habits / Agenda / Both views. Unfinished dated tasks appear on the current day without rewriting their original planned date. Completion records its day; reopening resumes carry-forward. Undated agenda tasks remain accessible. Calendar offers Written, Journal, Tasks, Deleted and Imported day views, including deleted notes by default. Unknown creation dates are never inferred from import times.
+The Daily page combines habits with a separate amber agenda, with Habits / Agenda / Both views. Unfinished dated tasks appear on the current day without rewriting their original planned date. Completion records its day; reopening resumes carry-forward. Undated agenda tasks remain accessible. Calendar opens on a daily overview. Deleted notes are opt-in. Unknown creation dates are never inferred from import times.
 
 Settings shows the browser storage estimate and a note-data estimate. Nested Advanced data controls supports recoverable deletion or explicitly confirmed permanent deletion of notes and recovery copies. Lists and settings remain.
 
 The note menu, long-press actions and editor’s List & dates panel include **Split into notes**. Choose sentence, line, paragraph or bullet boundaries, review/edit/select pieces and pick one destination for all. The original remains by default; optional soft-deletion keeps it recoverable. Splitting is transactional and version-checked, preserving original creation dates (including unknown dates), metadata and provenance.
+
+## Memories and calendar
+
+Memories opens a local graph. Solid edges come from lists (except Inbox) and explicit @tags. Dashed edges suggest recurring words, activities with related English or German vocabulary, and possible people, places or projects based on nearby words. These clues can be ambiguous. No embeddings or network requests are used. Select a topic and choose Focus to find matches across pages. Select a note to see its neighbors, open it or visit its calendar dates. Drag a network node to reposition it and gently pull its neighbors along. Reset view clears these temporary adjustments. Drag the background or use arrow keys to pan, pinch or use the zoom buttons, and press Escape within the graph to reset the camera.
+
+The timeline groups original writing dates by day, Monday-based week, month or year. Unknown writing dates appear last and stay outside date ranges. Search and filters run across the eligible notebook. Layout is bounded to 12–60 entries per page and prioritizes four topics per entry plus the focused or searched topic. Ring size reflects occurrences on that page. Analysis uses a weak cache keyed by immutable entry objects. Only live records in the current notebook are candidates. Archived means completed in the primary list or hidden as a habit. For an item that is also deleted, enable both filters.
+
+Calendar combines creation, journal, planned, carried and completion dates. Switch the Show menu for individual date types, including reading and import dates. New notes and diary entries from the calendar use the selected journal date and keep the real creation time. The links to Memories filter by writing date, so scheduled or backdated records may differ. The calendar retains its selected date and week or month view while the app stays open.
+
+Home keeps quick text drafts on this device. Scroll down or use the arrow to contract the full writing page into a compact composer. Scroll back or use Expand to return. Automatic settling is interruptible and respects reduced motion. The compact preview opens the full editor. See [DESIGN.md](DESIGN.md) for ongoing UI guidance.
 
 ## Metadata and imports
 

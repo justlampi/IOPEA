@@ -51,7 +51,7 @@ test('clear subtree preserves folders; deleting and restoring a folder keeps ind
 });
 
 test('built-in lists can be deleted/restored and nested backup conflicts remap parent IDs',async()=>{
- await reset();await localRequest('delete-folder',{id:'app',confirm:true,listIds:['app'],items:[]});let backup=await exportLocalData();assert(backup.lists.some(l=>l.id==='app'&&l.deletedAt));await reset();let staged=prepareBackup(backup,[],builtinLists);await localRequest('import',{entries:[],lists:staged.lists,preserveBackup:true});assert((await getLocalData()).lists.find(l=>l.id==='app')?.deletedAt);await localRequest('restore-folder',{id:'app'});assert(!(await getLocalData()).lists.find(l=>l.id==='app')?.deletedAt);
+ await reset();await localRequest('delete-folder',{id:'app',confirm:true,listIds:['app'],items:[]});const backup=await exportLocalData();assert(backup.lists.some(l=>l.id==='app'&&l.deletedAt));await reset();let staged=prepareBackup(backup,[],builtinLists);await localRequest('import',{entries:[],lists:staged.lists,preserveBackup:true});assert((await getLocalData()).lists.find(l=>l.id==='app')?.deletedAt);await localRequest('restore-folder',{id:'app'});assert(!(await getLocalData()).lists.find(l=>l.id==='app')?.deletedAt);
  await localRequest('list',{list:{id:'parent',name:'Existing',...fields}});const data=await getLocalData();
  staged=prepareBackup({version:2,entries:[{...freshEntry('child'),title:'Backup note'}],lists:[{id:'parent',name:'Incoming',...fields},{id:'child',name:'Child',parentId:'parent',...fields}]},data.entries,data.lists);
  const newParent=staged.lists.find(l=>l.name==='Incoming')!;assert.notEqual(newParent.id,'parent');assert.equal(staged.lists.find(l=>l.name==='Child')?.parentId,newParent.id);

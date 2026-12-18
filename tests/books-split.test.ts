@@ -21,7 +21,7 @@ test('book conversion maps shelves and status, leaves original timestamps unknow
  const backup=convertBookImport(books);assert.equal(backup.entries.length,4);const [read,reading,owned,wish]=backup.entries;
  assert.equal(read.creator,'Writer');assert.equal(read.startedDate,'2024-04-02');assert.equal(read.finishedDate,'2024-05-01');assert(read.comments?.includes('Uncertain edition'));assert(read.comments?.includes('Alternate title'));assert.equal(read.ratingSet,false);assert.equal(wish.ratingSet,true);
  assert.equal(read.status,'Read');assert.equal(reading.status,'Reading');assert(bookMatches(owned,'inventory'));assert(bookMatches(wish,'wish'));assert(bookMatches(read,'inventory'));
- for(const [i,n] of backup.entries.entries()){assert.equal(n.createdAt,null);assert.equal(n.updatedAt,null);assert.equal(n.importedAt,null);assert.deepEqual((n as any).bookImportSource.record,books.books[i])}
+ for(const [i,n] of backup.entries.entries()){assert.equal(n.createdAt,null);assert.equal(n.updatedAt,null);assert.equal(n.importedAt,null);assert.deepEqual((n as typeof n & {bookImportSource:{record:unknown}}).bookImportSource.record,books.books[i])}
  assert.equal('settings' in backup,false);assert.deepEqual(convertBookImport(books),backup);
  assert.throws(()=>convertBookImport({books:[{title:'Bad date',date_started:'2025-02-30'}]}));assert.throws(()=>convertBookImport({books:[{title:'Bad rating',rating:'11'}]}));
 });
@@ -45,7 +45,7 @@ test('split saves atomically into one list, preserves dates and original, reject
  for(const n of result.entries){assert.equal(n.listId,'facts');assert.equal(n.createdAt,source.createdAt);assert.equal(n.entryDate,'2023-12-31');assert.equal(n.splitFromId,source.id);assert.notEqual(n.id,source.id)}
  await assert.rejects(localRequest('split-note',{id:source.id,version:source.version,listId:'facts',parts:['One','Two'],trashOriginal:false}));
  const unknown=(await localRequest('save',{entry:{...freshEntry(),...textPatch('A\nB'),createdAt:null,updatedAt:null}})).entry;
- const archived=await localRequest('split-note',{id:unknown.id,version:unknown.version,listId:'facts',parts:['A','B'],trashOriginal:true});assert(archived.original.deletedAt);assert(archived.entries.every((n:any)=>n.createdAt===null));
+ const archived=await localRequest('split-note',{id:unknown.id,version:unknown.version,listId:'facts',parts:['A','B'],trashOriginal:true});assert(archived.original.deletedAt);assert(archived.entries.every((n)=>n.createdAt===null));
  const history=(await getLocalData()).recovery;assert((await recoveryBackup(history[0].id)).entries.some(n=>n.id===unknown.id&&!n.deletedAt));
- const backup=await exportLocalData();const round=prepareBackup(backup,[],builtinLists);assert.deepEqual((round.rows.find(r=>r.entry.id===result.entries[0].id)!.entry as any).splitFromId,source.id);
+ const backup=await exportLocalData();const round=prepareBackup(backup,[],builtinLists);assert.deepEqual((round.rows.find(r=>r.entry.id===result.entries[0].id)!.entry as Record<string,unknown>).splitFromId,source.id);
 });

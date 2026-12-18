@@ -24,7 +24,7 @@ test('older JSON and ZIP backups keep dates, deleted state, extra fields and pre
  await localRequest('import',{entries:result.rows.map(r=>r.entry),lists:result.lists,settings:result.settings,preserveBackup:true});
  const saved=await exportLocalData(),n=saved.entries.find(n=>n.id===legacy.id)!;
  const {version:oldVersion,...old}=legacy;const {version:internalVersion,...restored}=n;
- for(const [key,value] of Object.entries(old))assert.deepEqual((restored as any)[key],value);assert.equal(saved.settings.theme,'night');assert.equal((saved.settings as any).legacyPreference,'keep this');
+ for(const [key,value] of Object.entries(old))assert.deepEqual((restored as Record<string,unknown>)[key],value);assert.equal(saved.settings.theme,'night');assert.equal((saved.settings as Record<string,unknown>).legacyPreference,'keep this');
  const repeated=prepareBackup(backup,(await getLocalData()).entries,builtinLists);assert.equal(repeated.rows[0].included,false);
  const changed=prepareBackup({...backup,entries:[{...legacy,content:'Another original version'}]},saved.entries,builtinLists);
  assert.notEqual(changed.rows[0].entry.id,legacy.id);assert.match(changed.rows[0].reason,/separate note/);
@@ -51,5 +51,5 @@ test('current version backups round-trip newer book, vibe and habit fields',asyn
  const parsed=prepareBackup({format:'commonplace',version:2,entries:[n]},[],builtinLists);
  await localRequest('import',{entries:parsed.rows.map(r=>r.entry),preserveBackup:true});
  const saved=(await exportLocalData()).entries.find(e=>e.id===n.id)!;
- for(const [key,value] of Object.entries(n))if(key!=='version')assert.deepEqual((saved as any)[key],value);
+ for(const [key,value] of Object.entries(n))if(key!=='version')assert.deepEqual((saved as Record<string,unknown>)[key],value);
 });

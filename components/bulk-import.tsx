@@ -16,7 +16,7 @@ export function BulkImport({open,onOpenChange,existing,lists,onImport}:{open:boo
  const options=[...lists,...custom.filter(l=>!lists.some(x=>x.id===l.id))],count=rows.filter(r=>r.included).length;
  const [archives,setArchives]=useState<ArchiveChoice[]>([]),[archiveName,setArchiveName]=useState(''),[archiveMessage,setArchiveMessage]=useState(''),[preserveBackup,setPreserveBackup]=useState(false),[backupSettings,setBackupSettings]=useState<Settings|undefined>(),[restoreSettings,setRestoreSettings]=useState(false);
  function stage(documents:{text:string;name:string}[]){
-  let next:ImportRow[]=[],extra:List[]=[],preferences:Settings|undefined,backup=false;
+  const next:ImportRow[]=[],extra:List[]=[];let preferences:Settings|undefined,backup=false;
   for(const document of documents){const result=prepareBulk(document.text,{destination,split,year,existing:[...existing,...next.map(r=>r.entry)],lists:[...lists,...extra]});if(result.preserveBackup&&documents.length>1)throw Error('Choose one complete backup at a time so different snapshots are not mixed.');next.push(...result.rows);extra.push(...result.lists);backup=result.preserveBackup;preferences=result.settings;}
   if(next.length>2000)throw Error('Import at most 2,000 entries at once. Nothing was imported.');
   setRows(next);setCustom(extra);setPreserveBackup(backup);setBackupSettings(preferences);setRestoreSettings(!!preferences&&existing.length===0);setError('');
