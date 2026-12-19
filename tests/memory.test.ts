@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { freshEntry, builtinLists, localDate } from "../lib/model.ts";
 import {
-  projectNetwork,
+  rotate3D,
   layout,
   memories,
   defaults,
@@ -140,8 +140,8 @@ test("large notebook keeps layout bounded and searchable", () => {
   }));
   const rows = memories(entries, builtinLists, defaults);
   assert.equal(rows.length, 5000);
-  const graph = layout(rows.slice(0, defaults.detail), defaults);
-  assert.ok(graph.nodes.length <= defaults.detail * 4);
+  const graph = layout(rows, defaults);
+  assert.equal(graph.nodes.filter((p) => p.n).length, 5000);
   assert.ok(graph.nodes.every((p) => Number.isFinite(p.x + p.y)));
   assert.equal(
     memories(entries, builtinLists, { ...defaults, query: "entry 4999" })
@@ -164,17 +164,8 @@ test("dense clusters keep their circular hit targets separate", () => {
       );
     }
 });
-test("drag and depth keep edges attached without changing the saved layout", () => {
-  const graph = layout(memories([a, b], builtinLists, defaults), defaults);
-  const { a: entry, b: topic } = graph.edges[0];
-  const original = entry.x;
-  const offsets = new Map([[entry.id, { x: 20, y: -10 }]]);
-  const pan = { x: 100, y: 30 };
-  const flat = projectNetwork(graph, offsets, pan, false);
-  assert.equal(flat.edges[0].a.x, original + 20);
-  assert.equal(flat.edges[0].b.y, topic.y);
-  const tilted = projectNetwork(graph, offsets, pan, true);
-  assert.notEqual(tilted.edges[0].b.y, topic.y);
-  assert.ok(tilted.nodes.includes(tilted.edges[0].a));
-  assert.equal(entry.x, original);
+test("orbit preserves distance and moves depth into view", () => {
+  const p = rotate3D(0, 0, 10, Math.PI / 2, 0);
+  assert.equal(p.x, -10);
+  assert.equal(Math.hypot(p.x, p.y, p.z), 10);
 });

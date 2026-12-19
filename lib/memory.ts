@@ -24,8 +24,7 @@ export const defaults = {
   focus: "",
   timeline: false,
   period: "Month",
-  detail: 24,
-  page: 0,
+  detail: 4,
 };
 export type Options = typeof defaults;
 const stop = new Set(
@@ -234,6 +233,7 @@ export type Point = {
   type: string;
   x: number;
   y: number;
+  z?: number;
   r: number;
   color: string;
   n?: Entry;
@@ -252,7 +252,10 @@ export function layout(rows: ReturnType<typeof memories>, o: Options) {
       periods.set(key, ++column);
       line = 0;
     }
-    const chosen = topics.slice(0, 4);
+    const preferred = topics.find((t) => t.type !== "List") || topics[0];
+    const chosen = preferred
+      ? [preferred, ...topics.filter((t) => t !== preferred)].slice(0, o.detail)
+      : [];
     const focus = topics.find(
       (t) =>
         t.id === o.focus ||
@@ -296,8 +299,79 @@ export function layout(rows: ReturnType<typeof memories>, o: Options) {
       b.x = (i % Math.max(3, periods.size)) * 150;
       b.y = -108 - Math.floor(i++ / Math.max(3, periods.size)) * 62;
     }
+  } else if (nodes.length > 120) {
+    // Pack clusters around primary topics in linear time. Secondary links pull
+    // hubs towards shared members without computing pairwise node repulsion.
+    const groups = new Map<string, Point[]>();
+    const primary = new Map<Point, Point>();
+    for (const { a, b } of edges) {
+      const prev = primary.get(a);
+      if (!prev || a.color === b.color) primary.set(a, b);
+    }
+    for (const p of nodes)
+      if (p.n) {
+        const hub = primary.get(p);
+
+        const key = hub?.id || "unlinked";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(p);
+      }
+    const ordered = [...groups].sort((a, b) => b[1].length - a[1].length);
+    const area = ordered.reduce((v, [, g]) => v + g.length + 4, 0);
+    const width = Math.sqrt(area) * 96;
+    // Place large groups first. Use a golden-angle spiral and resolve
+    // collisions only among the largest clusters, independent of note count.
+    let occupied = 0;
+    const centers = ordered.map(([, group], i) => {
+      const r = 38 * Math.sqrt(group.length + 2),
+        d = Math.sqrt(occupied) * 1.25;
+      occupied += r * r;
+      return { x: d * Math.cos(i * 2.4), y: d * Math.sin(i * 2.4), r };
+    });
+    for (let k = 0; k < 12; k++)
+      for (let i = 1; i < Math.min(centers.length, 120); i++)
+        for (let j = 0; j < i; j++) {
+          const a = centers[i],
+            b = centers[j],
+            dx = a.x - b.x,
+            dy = a.y - b.y,
+            d = Math.hypot(dx, dy) || 1;
+          const f = Math.max(0, ((a.r + b.r - d) * 0.46) / d);
+          a.x += dx * f;
+          a.y += dy * f;
+          b.x -= dx * f;
+          b.y -= dy * f;
+        }
+    ordered.forEach(([key, group], i) => {
+      const { x: cx, y: cy, r } = centers[i];
+      const cz = Math.sin(i * 2.4) * width * 0.22;
+      const hub = hubs.get(key);
+      if (hub) Object.assign(hub, { x: cx, y: cy, z: cz });
+      group.forEach((p, j) => {
+        const distance = (28 + 9 * Math.sin(j * 1.7 + i)) * Math.sqrt(j + 1);
+        p.x = cx + distance * Math.cos(j * 2.4);
+        p.y = cy + distance * Math.sin(j * 2.4);
+        p.z = cz + r * 0.6 * Math.sin(j * 3.73);
+      });
+    });
+    const count = new Map<Point, number>();
+    for (const { a, b } of edges)
+      if (!groups.has(b.id)) {
+        const n = (count.get(b) || 0) + 1;
+        count.set(b, n);
+        b.x += (a.x - b.x) / n;
+        b.y += (a.y - b.y) / n;
+        b.z = (b.z || 0) + ((a.z || 0) - (b.z || 0)) / n;
+      }
+    let i = 0;
+    for (const b of count.keys()) {
+      b.x += Math.cos(++i * 2.4) * Math.max(64, width * 0.075);
+      b.y += Math.sin(i * 2.4) * Math.max(64, width * 0.075);
+      b.z = (b.z || 0) + Math.cos(i) * 66;
+    }
   } else {
     nodes.forEach((p, i) => {
+      p.z = Math.sin(i * 3.73) * Math.sqrt(nodes.length) * 20;
       p.x = Math.cos(i * 2.4) * 40 * Math.sqrt(i);
       p.y = Math.sin(i * 2.4) * 40 * Math.sqrt(i);
     });
@@ -335,32 +409,18 @@ export function layout(rows: ReturnType<typeof memories>, o: Options) {
   return { nodes, edges, periods };
 }
 
-// Keep layout coordinates immutable so dragging never changes camera bounds.
-export type Shift = { x: number; y: number };
-export function projectNetwork(
-  graph: ReturnType<typeof layout>,
-  offsets: Map<string, Shift>,
-  pan: Shift,
-  depth: boolean,
+export function rotate3D(
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  pitch: number,
 ) {
-  const projected = new Map<Point, Point>();
-  const nodes = graph.nodes.map((p, i) => {
-    const delta = offsets.get(p.id);
-    const z = depth ? (p.n ? Math.sin(i * 2.4) * 0.16 : 0.2) : 0;
-    const point = {
-      ...p,
-      x: p.x + (delta?.x || 0) - z * 130 * Math.tanh(pan.x / 130),
-      y: p.y + (delta?.y || 0) - z * 130 * Math.tanh(pan.y / 130),
-    };
-    projected.set(p, point);
-    return point;
-  });
+  const a = x * Math.cos(yaw) - z * Math.sin(yaw),
+    b = x * Math.sin(yaw) + z * Math.cos(yaw);
   return {
-    nodes,
-    edges: graph.edges.map((e) => ({
-      ...e,
-      a: projected.get(e.a)!,
-      b: projected.get(e.b)!,
-    })),
+    x: a,
+    y: y * Math.cos(pitch) - b * Math.sin(pitch),
+    z: y * Math.sin(pitch) + b * Math.cos(pitch),
   };
 }
