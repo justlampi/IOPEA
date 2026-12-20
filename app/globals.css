@@ -1264,3 +1264,31 @@ body .workspace.slide-frame {
 .weather-feels {text-align:center;align-self:stretch;display:grid;align-content:center}
 .weather-feels b {font-size:26px}
 .weather .forecast-next {padding:4px 0}
+
+.day-board .weather {
+ gap:7px;padding:10px 12px;
+ background:radial-gradient(ellipse at 74% -9%,#fff5b74d,transparent 58%),linear-gradient(155deg,var(--sky-top),var(--sky-bottom));
+}
+.day-board .weather[data-night=true] {--sky-top:#101839;--sky-bottom:#3e517f}
+.day-board .weather[data-sky=clear]:not([data-night=true]) {--sky-top:#3285d4;--sky-bottom:#c3e8fa}
+.weather-lead {grid-template-columns:minmax(0,.72fr) minmax(0,1.35fr);gap:8px}
+.weather-lead strong {font-size:clamp(30px,8vw,47px)}
+.weather-radar {padding:0;border:0;background:transparent;gap:3px}
+.weather-radar .radar-image {height:95px;isolation:isolate}
+.weather-radar .radar-map-tile {width:256px;height:256px;max-width:none;filter:brightness(.58) saturate(.72)}
+.weather-radar .radar-layer {width:2048px;height:2048px;max-width:none;top:50%;left:50%;transform:translate(-50%,-50%);opacity:.84}
+.allach-marker {position:absolute;z-index:1;display:flex;align-items:center;gap:3px;white-space:nowrap;transform:translate(-4px,-50%);text-shadow:0 1px 3px #000,0 0 3px #000}
+.allach-marker::before {content:"";width:8px;height:8px;border-radius:50%;background:#ff414e;border:1px solid white}
+.radar-image time {position:absolute;bottom:4px;left:5px;background:#10213bd9;border-radius:6px;padding:2px 4px;font-size:10px}
+.radar-toggle {position:absolute;bottom:3px;right:3px;display:grid;place-items:center;width:34px;height:34px;background:#10213be8;color:white;border-radius:50%}
+.radar-attribution {display:flex;justify-content:space-between;gap:4px}
+.weather .radar-attribution a {font-size:9px}
+.weather .forecast-slots,.weather .forecast-days,.weather .weather-feels {padding:3px 6px}
+.weather .forecast-slots span {gap:2px;padding:3px 0}
+.weather .forecast-next {padding:1px 0}
+.day-board .weather:is([data-sky=cloud],[data-sky="partly cloudy"],[data-sky=fog])::after {
+ background:radial-gradient(ellipse at 12% 95%,#ffffff50 0%,transparent 42%),
+ radial-gradient(ellipse at 32% 102%,#ffffff65 0%,transparent 38%),
+ radial-gradient(ellipse at 88% 73%,#d1e8ff40 0%,transparent 44%),
+ radial-gradient(ellipse at 101% 99%,#f3f6ff70 0%,transparent 40%)
+}

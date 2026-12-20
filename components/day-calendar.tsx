@@ -220,7 +220,7 @@ export function DayCalendar({
       <details className="day-key"><summary>Calendar colors</summary>
        <p>Top left · Happiness　 Top right · Notes written</p>
        <p>Bottom left · Diary　 Bottom right · Daily tasks done</p>
-       <p>Red means low or missing. Green means a high rating, your highest daily count, or a diary entry. Unrated moods and future days stay blank.</p>
+       <p>Red means low or missing. Green means a high rating, your highest daily count, or a diary entry. Purple means no happiness rating. The other corners stay blank on future days.</p>
       </details>
       <div className="sectionheading">
         <h2>
