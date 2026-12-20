@@ -826,10 +826,19 @@ html[data-list-fill=outline] .workspace :is(.note-row,.list-preview) { backgroun
  background:transparent!important;box-shadow:none!important;border-color:transparent!important;backdrop-filter:none;
  max-height:calc(100svh - var(--iopea-bar-height,66px) - var(--keyboard,0px) - 46px)
 }
-.writing-stage:has(.capture-options) {height:auto;padding-top:var(--travel);min-height:186px}
-.workspace.view-all .writing-stage:has(.capture-options) textarea {flex:none;height:76px}
-.workspace.view-all .writing-stage:has(.capture-options) .capture {position:relative;top:10px;height:auto;max-height:none;translate:none}
-.writing-stage:has(.capture-options) :is(.capture-heading,.capture-bottom) {visibility:visible!important}
+.writing-stage[data-page] .capture-options-toggle {visibility:visible}
+.writing-stage .capture-options-toggle {min-width:44px;min-height:44px}
+.writing-stage .capture .capture-options {
+ position:absolute;z-index:5;inset:54px 15px auto auto;
+ width:min(440px,calc(100% - 30px));
+ max-height:min(65dvh,calc(100dvh - var(--keyboard,0px) - 145px));
+ overflow:auto;overscroll-behavior:contain;
+ background:var(--card);border:1px solid var(--border);
+ box-shadow:0 6px 24px #14182924;transform-origin:top right
+}
+@media(prefers-reduced-motion:no-preference){
+ .writing-stage .capture-options {animation:iopea-in var(--motion-small) var(--ease-out)}
+}
 .reveal-notes {position:absolute;bottom:calc(6px + env(safe-area-inset-bottom));left:calc(50% + var(--center-shift,0px));translate:-50% 0;width:48px;height:44px;display:grid;place-items:center;color:var(--muted-foreground)}
 html:not([data-writing]) .reveal-notes,.writing-stage:has(.capture-options) .reveal-notes {display:none}
 html:has(.writing-stage) :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-container]) {opacity:var(--chrome,0)}
@@ -837,7 +846,6 @@ html[data-writing] :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-co
 @media(prefers-reduced-motion:no-preference){
  .writing-stage .capture {transition:background-color .2s,border-color .2s,box-shadow .2s}
  .writing-stage :is(.capture-heading,.capture-bottom) {transition:opacity .2s}
- .writing-stage[data-page]:not(:has(.capture-options)) .capture-heading,
  .writing-stage[data-page] .capture:not(:focus-within,:has(.capture-options)) .capture-bottom {opacity:0}
  .writing-stage[data-compact] .capture {animation:writing-settle .38s cubic-bezier(.22,1,.36,1)}
 }
@@ -932,8 +940,10 @@ body:has(.notebook-search) [data-slot=dialog-overlay] {backdrop-filter:blur(8px)
 .palette-preview div {margin:5px 0;padding:5px 10px;font-size:14px}
 .palette-preview span {color:var(--primary);font-weight:600}
 [data-design=clean38] .workspace :is(.pageheading h1,.list-preview h2,.capture-title) {font-family:system-ui,sans-serif;letter-spacing:-.03em}
-html[data-design=clean38] .workspace .list-preview {background:color-mix(in srgb,var(--list-color) 7%,white)!important;border-color:transparent!important}
-html[data-design=clean38] .workspace .note-row {background:#fff!important;border-color:var(--border)!important}
+html[data-design=clean38][data-list-fill=full] .workspace :is(.list-preview,.note-row) {
+ background:color-mix(in srgb,var(--list-color) 20%,var(--card));
+ border-color:color-mix(in srgb,var(--list-color) 35%,var(--border))
+}
 [data-design=clean38] .workspace .list-preview h2 {font-weight:600}
 [data-design=clean38] .workspace .list-preview>button>svg {color:color-mix(in srgb,var(--list-color) 55%,#161922)}
 body [role=menu].note-options {background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:16px;padding:4px;box-shadow:0 3px 8px #0001,0 12px 40px #0002}
@@ -961,3 +971,10 @@ body .note-options .separated[role=menuitem] {border-top:1px solid var(--border)
 @media(prefers-reduced-transparency:reduce){
  body:has(.notebook-search) [data-slot=dialog-overlay] {backdrop-filter:none;background:#11182799}
 }
+
+
+.sorting-pagination {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.sorting-pagination button,.sorting-dialog .filing-grid .topic-tile {min-height:44px}
+.sorting-pagination button:disabled {opacity:.45}
+.sorting-card-text {touch-action:pan-y}
+.sorting-dialog .sorting-card-text {max-height:28dvh;overflow:auto;overscroll-behavior:contain}

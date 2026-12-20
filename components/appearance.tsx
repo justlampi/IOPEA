@@ -11,6 +11,22 @@ export function palette(settings: Settings) {
     : palettes[settings.cleanPalette as keyof typeof palettes] ||
         palettes["Soft Pastel"];
 }
+export function cleanListColors(settings: Settings) {
+  const bases = palette(settings).filter(color => /^#[0-9a-f]{6}$/i.test(color));
+  const colors = bases.length ? bases : palettes["Soft Pastel"];
+  const variants = [0.18, 0.34, -0.18, -0.34].flatMap(amount =>
+    colors.map(color => {
+      const channels = [1, 3, 5].map(offset => {
+        const channel = parseInt(color.slice(offset, offset + 2), 16);
+        const target = amount > 0 ? 255 : 0;
+        return Math.round(channel + (target - channel) * Math.abs(amount))
+          .toString(16).padStart(2, "0");
+      });
+      return "#" + channels.join("");
+    }),
+  );
+  return [...new Set([...colors, ...variants])];
+}
 export function Appearance({
   settings,
   save,

@@ -22,12 +22,12 @@ export function reviewChanges(entries:Entry[],choices:Record<string,string>,sugg
  });
 }
 
-export function oldestFirst(entries:Entry[]){
+export function oldestFirst(entries:Entry[], newest=false){
  return [...entries].sort((a,b)=>{
   const left=a.createdAt||a.entryDate||a.importedAt;
   const right=b.createdAt||b.entryDate||b.importedAt;
   if(!left)return right?1:0;
   if(!right)return -1;
-  return left.localeCompare(right);
+  return newest?right.localeCompare(left):left.localeCompare(right);
  });
 }

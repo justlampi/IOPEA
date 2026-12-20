@@ -1,5 +1,5 @@
 "use client";
-import {useRef,useState} from "react";
+import {useRef,useState,useMemo} from "react";
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {Checkbox} from "@/components/ui/checkbox";
 import {prepareBulk,type ImportRow,inferList} from "@/lib/bulk-import";
@@ -56,11 +56,21 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const [members,setMembers]=useState<Record<string,string[]>>({});
  const [multi,setMulti]=useState('');
+ const [index,setIndex]=useState(0);
+ const queue=useMemo(()=>oldestFirst(entries,true),[entries]);
+ const position=useRef<HTMLSpanElement>(null);
+ const swipe=useRef<{x:number;y:number}|null>(null);
+ function step(delta:number){
+  setMulti('');
+  if(document.activeElement?.closest('.sorting-notes'))position.current?.focus({preventScroll:true});
+  setIndex(current=>Math.max(0,Math.min(queue.length,current+delta)));
+ }
+
  const hold=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),held=useRef(false);
  const destinations=reviewDestinations(lists,parentId),auto=suggestions&&!parentId;
- const staged=reviewChanges(entries,choices,auto,suggestReviewList,lists,parentId,finished);
+ const staged=new Map(reviewChanges(entries,choices,auto,suggestReviewList,lists,parentId,finished).map(note=>[note.id,note]));
  const changes=entries.flatMap(n=>{
-  const updated=staged.find(e=>e.id===n.id);
+  const updated=staged.get(n.id);
   const selected=members[n.id];
   if(!selected)return updated?[updated]:[];
   const [listId,...alsoIn]=selected;
@@ -79,14 +89,23 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
   <DialogContent className="app-dialog bulk-dialog sorting-dialog">
    <div className="sorting-heading">
     <DialogTitle>Sort {name}</DialogTitle>
-    <DialogDescription>Oldest first. Hold a list, then tap others to file one note in several lists.</DialogDescription>
+    <DialogDescription>Newest first. Tap a list to file and continue. Hold a list to choose several.</DialogDescription>
     {!parentId&&<button className="secondary suggestion-toggle" aria-pressed={suggestions} disabled={busy} onClick={()=>onSuggestionsChange(!suggestions)}>Automatic suggestions: {suggestions?'on':'off'}</button>}
    </div>
-   <div className="sorting-notes">
-    {oldestFirst(entries).map((n,index)=>{
+   <div className="sorting-notes" key={index} data-horizontal-interaction>
+    {queue.slice(index,index+1).map(n=>{
      const destination=choices[n.id]??(auto?suggestReviewList(noteText(n)):n.listId);
      return <article className={`sort-review-row ${destination===DELETED_DESTINATION?'staged-delete':''}`} key={n.id} aria-label={`Note ${index+1}`}>
-      <header><span>{noteText(n)}</span></header>
+      <header className="sorting-card-text"
+       onTouchStart={e=>{const t=e.touches[0];swipe.current={x:t.clientX,y:t.clientY}}}
+       onTouchCancel={()=>{swipe.current=null}}
+       onTouchEnd={e=>{
+        const start=swipe.current;
+        swipe.current=null;
+        if(!start||busy||window.getSelection()?.toString())return;
+        const t=e.changedTouches[0], dx=t.clientX-start.x,dy=t.clientY-start.y;
+        if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);
+       }}><span>{noteText(n)}</span></header>
       <fieldset disabled={busy}>
        <div className="topic-grid filing-grid" role="group" aria-label={`Destination for note ${index+1}`}>{destinations.map(l=>{
         const selected=members[n.id]||[destination,...n.alsoIn||[]];
@@ -96,18 +115,23 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
          onContextMenu={e=>{e.preventDefault();clearTimeout(hold.current);begin()}}
          onPointerDown={()=>{held.current=false;clearTimeout(hold.current);hold.current=setTimeout(begin,450)}}
          onPointerUp={()=>clearTimeout(hold.current)} onPointerCancel={()=>clearTimeout(hold.current)} onPointerLeave={()=>clearTimeout(hold.current)}
-         onClick={()=>{if(held.current){held.current=false;return}if(multi!==n.id){select([l.id,...(parentId?[n.listId,...n.alsoIn||[]].filter(id=>id!==parentId&&id!==l.id):[])]);return}const ids=selected.includes(l.id)?selected.filter(id=>id!==l.id):[...selected,l.id];if(ids.length)select(ids)}}><i/>{l.name}</button>
+         onClick={()=>{if(held.current){held.current=false;return}if(multi!==n.id){select([l.id,...(parentId?[n.listId,...n.alsoIn||[]].filter(id=>id!==parentId&&id!==l.id):[])]);step(1);return}const ids=selected.includes(l.id)?selected.filter(id=>id!==l.id):[...selected,l.id];if(ids.length)select(ids)}}><i/>{l.name}</button>
        })}</div>
        <div className="sorting-actions">
-        <button className="secondary danger" aria-pressed={destination===DELETED_DESTINATION} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setFinished(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:DELETED_DESTINATION}))}}><Trash2 size={14}/>Deleted</button>
+        <button className="secondary danger" aria-pressed={destination===DELETED_DESTINATION} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setFinished(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:DELETED_DESTINATION}));step(1)}}><Trash2 size={14}/>Deleted</button>
         <label className="sorting-finished"><input type="checkbox" checked={destination!==DELETED_DESTINATION&&(finished[n.id]??n.completed)} onChange={e=>{const checked=e.target.checked;setFinished(old=>({...old,[n.id]:checked}));if(checked&&destination===DELETED_DESTINATION)setChoices(old=>({...old,[n.id]:n.listId}))}}/>Completed</label>
-        <button className="secondary" aria-pressed={choices[n.id]===n.listId} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:n.listId}))}}>Keep here / sort later</button>
+        <button className="secondary" aria-pressed={choices[n.id]===n.listId} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:n.listId}));step(1)}}>Keep here / sort later</button>
        </div>
       </fieldset>
       {destination===DELETED_DESTINATION&&<small>Will move to Recently deleted when you apply. Choose another destination to undo.</small>}
      </article>;
     })}
    </div>
+   <nav className="sorting-pagination" aria-label="Review notes">
+    <button className="secondary" disabled={busy||index===0} onClick={()=>step(-1)}>Previous</button>
+    <span ref={position} tabIndex={-1} role="status">{index<queue.length?`${index+1} of ${queue.length}`:'End of review'}</span>
+    <button className="secondary" disabled={busy||index===queue.length} onClick={()=>step(1)}>Next</button>
+   </nav>
    {error&&<p className="error-banner" role="alert">{error}</p>}
    <button className="primary" disabled={busy} onClick={apply}>{busy?'Applying…':changes.length?`Apply ${changes.length} ${changes.length===1?'change':'changes'}${deletions?` · ${deletions} to Deleted`:''}`:'Done · keep notes where they are'}</button>
   </DialogContent>
