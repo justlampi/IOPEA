@@ -1,3 +1,4 @@
+import {WeatherRadar} from "./weather-radar";
 import {useDayIndicators} from "./day-indicators";
 import {SkyClock} from "./sky-clock";
 import {useEffect,useMemo,useState} from "react";
@@ -8,13 +9,13 @@ import {noteText,toggleHabit} from "@/lib/note-features";
 import {toast} from "sonner";
 
 type Forecast = {
- current:{time:string;is_day:number;temperature_2m:number;weather_code:number;wind_speed_10m:number};
+ current:{time:string;is_day:number;temperature_2m:number;apparent_temperature:number;weather_code:number;wind_speed_10m:number};
  hourly:{weather_code:number[];is_day:number[];temperature_2m:number[];time:string[]};
- daily:{weather_code:number[];temperature_2m_max:number[];temperature_2m_min:number[]};
+ daily:{time:string[];weather_code:number[];temperature_2m_max:number[];temperature_2m_min:number[]};
 };
 const cities={
- Munich:"latitude=48.137&longitude=11.576",
- Jestetten:"latitude=47.65&longitude=8.567"
+ Munich:[48.137,11.576],
+ Jestetten:[47.65,8.567]
 };
 function conditions(code:number,day:boolean,wind=0){
  if(code>=95)return {sky:"storm",Icon:CloudLightning};
@@ -32,14 +33,15 @@ function Weather(){
  const [city,setCity]=useState<keyof typeof cities>(()=>{
   try{return localStorage.getItem("iopea-weather-city")==="Jestetten"?"Jestetten":"Munich"}catch{return "Munich"}
  });
- const location=cities[city];
+ const [latitude,longitude]=cities[city];
+ const location=`latitude=${latitude}&longitude=${longitude}`;
  useEffect(()=>{
 
   const controller=new AbortController();
   async function refresh(){
    setStatus("Updating…");
    try{
-    const response=await fetch("https://api.open-meteo.com/v1/forecast?"+location+"&current=temperature_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2",{signal:controller.signal});
+    const response=await fetch("https://api.open-meteo.com/v1/forecast?"+location+"&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4",{signal:controller.signal});
     if(!response.ok)throw Error();
     const data=await response.json() as Forecast;
     if(controller.signal.aborted)return;
@@ -59,12 +61,15 @@ function Weather(){
  const period=hour<11?0:hour<17?1:2;
  const degree=(n:number)=>Math.round(n)+"°";
  return <section className="weather" data-sky={sky} data-night={!daylight}>
-  <label className="weather-city"><Icon size={22} aria-label={sky}/><select aria-label="Weather location" value={city} onChange={event=>{
+  <div className="weather-lead"><div><label className="weather-city"><Icon size={22} aria-label={sky}/><select aria-label="Weather location" value={city} onChange={event=>{
    const next=event.target.value as keyof typeof cities;
    setCity(next);
    setForecast(undefined);
    try{localStorage.setItem("iopea-weather-city",next)}catch{toast.error("Location saved for this visit only")}
   }}><option>Munich</option><option value="Jestetten">Jestetten</option></select></label>
+  {current&&<strong>{degree(current.temperature_2m)}C</strong>}</div>
+   <WeatherRadar key={city} latitude={latitude} longitude={longitude}/>
+  </div>
   {forecast&&current&&<>
    <div className="forecast-slots">{["Morning","Noon","Evening"].map((label,i)=>{
     const slot=forecast.hourly.time.indexOf(current.time.slice(0,10)+"T"+["08","13","20"][i]+":00");
@@ -76,7 +81,15 @@ function Weather(){
      <b>{degree(now?current.temperature_2m:forecast.hourly.temperature_2m[slot])}</b>
     </span>
    })}</div>
-   <div className="forecast-next">Tomorrow <tomorrow.Icon size={17} aria-label={tomorrow.sky}/> <b>{degree(forecast.daily.temperature_2m_min[1])} / {degree(forecast.daily.temperature_2m_max[1])}</b></div>
+   <div className="weather-summary"><div className="forecast-days">
+    {forecast.daily.time.slice(1).map((date,i)=>{
+     const next=i===0?tomorrow:conditions(forecast.daily.weather_code[i+1],true);
+     const label=i===0?"Tomorrow":new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"});
+     return <div key={date} className="forecast-next">{label}<next.Icon size={17} aria-label={next.sky}/>
+      <b>{degree(forecast.daily.temperature_2m_min[i+1])} / {degree(forecast.daily.temperature_2m_max[i+1])}</b>
+     </div>;
+    })}
+   </div><div className="weather-feels"><small>Feels like</small><b>{degree(current.apparent_temperature)}C</b></div></div>
   </>}
   {status&&<small role="status">{status}</small>}
   <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>

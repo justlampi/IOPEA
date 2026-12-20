@@ -238,6 +238,7 @@ function startTabGesture(event:React.TouchEvent<HTMLElement>){
  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
  let slide:ReturnType<typeof beginSlide>|undefined;
  let direction=0;
+ let recent=[{x:start.clientX,time}];
  const listeners=new AbortController();
  const signal=listeners.signal;
  function cancel(){
@@ -257,6 +258,9 @@ function startTabGesture(event:React.TouchEvent<HTMLElement>){
    slide=switchTab(tabs[index+direction],true);
   }
   if(e.cancelable)e.preventDefault();
+  const now=performance.now();
+  recent=recent.filter(sample=>now-sample.time<110);
+  recent.push({x:e.touches[0].clientX,time:now});
   slide?.move(Math.min(1,Math.max(0,-direction*dx/window.innerWidth)));
  }
  function end(e:TouchEvent){
@@ -265,7 +269,10 @@ function startTabGesture(event:React.TouchEvent<HTMLElement>){
   const duration=performance.now()-time;
   if(slide){
    const distance=-direction*dx;
-   slide.settle(distance>window.innerWidth*.32||distance>48&&distance/duration>.5);
+   const anchor=recent.find(sample=>performance.now()-sample.time<130)??recent.at(-1)!;
+   const velocity=-direction*(e.changedTouches[0].clientX-anchor.x)/Math.max(16,performance.now()-anchor.time);
+   const projected=distance+Math.max(-120,Math.min(120,velocity*140));
+   slide.settle(distance>20&&projected>window.innerWidth*.32,velocity);
   }else if(start.clientX<40&&historySize&&isBackSwipe(dx,dy,duration))goBack();
   else if(index>=0&&Math.abs(dx)>74&&Math.abs(dx)>Math.abs(dy)*1.8){
    const target=tabs[index-Math.sign(dx)];
