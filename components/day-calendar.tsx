@@ -1,3 +1,4 @@
+import {useDayIndicators} from "./day-indicators";
 import { calendarIndex, sortedDay } from "@/lib/calendar-index";
 import { category } from "@/lib/memory";
 import { exportCalendar } from "@/lib/calendar-export";
@@ -44,6 +45,7 @@ export function DayCalendar({
   onVisibleEntries: (ids: string[]) => void;
 }) {
   const { day, mode, week, deleted: includeDeleted } = state;
+  const indicators=useDayIndicators(entries,today);
   const month = new Date(day + "T12:00:00");
   const setDay = (day: string) => change({ ...state, day });
   const setMode = (mode: string) => change({ ...state, mode });
@@ -171,6 +173,7 @@ export function DayCalendar({
         ))}
         {days.map((d) => {
           const date = localDate(d),
+            marker=indicators(date),
             items = Array.from(byDay.get(date)?.keys() || []),
             types = [
               ...new Set(
@@ -186,11 +189,11 @@ export function DayCalendar({
             <button
               key={date}
               aria-pressed={day === date}
-              aria-label={`${date}, ${items.length} notes`}
+              aria-label={marker.label}
               onClick={() => setDay(date)}
               className={`calendar-cell ${d.getMonth() !== month.getMonth() ? "outside" : ""} ${date === day ? "selected" : ""} ${date === today ? "today" : ""}`}
             >
-              <span>{d.getDate()}</span>
+              <span className="day-number" style={marker.style}>{d.getDate()}</span>
               <div className="calendar-dots">
                 {types.slice(0, 4).map((t) => (
                   <i
@@ -214,6 +217,11 @@ export function DayCalendar({
           );
         })}
       </div>
+      <details className="day-key"><summary>Calendar colors</summary>
+       <p>Top left · Happiness　 Top right · Notes written</p>
+       <p>Bottom left · Diary　 Bottom right · Daily tasks done</p>
+       <p>Red means low or missing. Green means a high rating, your highest daily count, or a diary entry. Unrated moods and future days stay blank.</p>
+      </details>
       <div className="sectionheading">
         <h2>
           {new Date(day + "T12:00:00").toLocaleDateString(undefined, {

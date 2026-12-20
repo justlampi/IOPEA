@@ -841,7 +841,7 @@ html[data-list-fill=outline] .workspace :is(.note-row,.list-preview) { backgroun
 }
 .reveal-notes {position:absolute;bottom:calc(6px + env(safe-area-inset-bottom));left:calc(50% + var(--center-shift,0px));translate:-50% 0;width:48px;height:44px;display:grid;place-items:center;color:var(--muted-foreground)}
 .writing-stage:has(.capture-options) .reveal-notes {display:none}
-html:has(.writing-stage) :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-container]) {opacity:var(--chrome,0)}
+html:has(main .writing-stage) :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-container]) {opacity:var(--chrome,0)}
 html[data-writing] :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-container]) {pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
  .writing-stage .capture {transition:background-color .2s,border-color .2s,box-shadow .2s}
@@ -1173,3 +1173,69 @@ body .note-options .separated[role=menuitem] {border-top:1px solid var(--border)
 .day-board .day-picks small {display:flex;align-items:center;gap:5px;color:var(--foreground);font-size:11px}
 .day-board .day-picks small:before {content:"";width:8px;height:8px;border-radius:50%;background:var(--pick)}
 .day-board .day-picks span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}
+
+.inbox-search .filing-matches {display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.filing-matches button {width:100%;text-align:left;padding-inline:20px}
+.day-number {position:relative;display:grid;place-items:center;line-height:1;font-variant-numeric:tabular-nums}
+.day-number::before {
+ content:"";position:absolute;inset:0;border-radius:28%;pointer-events:none;
+ background:conic-gradient(from 0deg,var(--notes) 0 25%,var(--tasks) 25% 50%,var(--diary) 50% 75%,var(--mood) 75% 100%);
+ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
+ mask-composite:exclude;padding:2px
+}
+.day-number::before {clip-path:polygon(0 0,43% 0,43% 43%,57% 43%,57% 0,100% 0,100% 43%,57% 43%,57% 57%,100% 57%,100% 100%,57% 100%,57% 57%,43% 57%,43% 100%,0 100%,0 57%,43% 57%,43% 43%,0 43%)}
+.mini-month>span {gap:3px 2px;font-size:10px}
+.mini-month .day-number {height:21px;border-radius:6px}
+.mini-month .day-number::before {padding:1.6px}
+.day-board .mini-month {padding-inline:9px}
+.calendar-grid .calendar-cell>.day-number {width:30px;height:30px;border-radius:9px;margin:0}
+.calendar-grid .calendar-cell {padding-inline:1px}
+.day-key {font-size:12px;line-height:1.6;color:var(--muted-foreground)}
+.day-key summary {padding-block:12px;cursor:pointer}
+.day-board .weather {
+ --sky-top:#67b8fa;--sky-bottom:#d6edff;
+ position:relative;isolation:isolate;gap:4px;padding:8px 10px;
+ background:linear-gradient(155deg,var(--sky-top),var(--sky-bottom));color:#102a47
+}
+.day-board .weather[data-sky=clear] {--sky-top:#4daffc;--sky-bottom:#bcecff}
+.weather[data-sky=clear]::before,.weather[data-sky="partly cloudy"]::before {
+ content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 88% 5%,#fff5b9 0%,#ffef9d88 12%,transparent 42%)
+}
+.day-board .weather:is([data-sky=rain],[data-sky=storm],[data-sky=wind]) {--sky-top:#466181;--sky-bottom:#627b94;color:white}
+.day-board .weather:is([data-sky=snow],[data-sky=fog],[data-sky=cloud]) {--sky-top:#98bfdf;--sky-bottom:#e2eef6}
+.day-board .weather[data-night=true] {--sky-top:#09162d;--sky-bottom:#334778;color:white}
+.weather[data-night=true]::before {
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(circle at 90% 8%,#bbbef044,transparent 36%),radial-gradient(circle,#fff7 .7px,transparent 1px) 2px 6px/31px 29px
+}
+.weather:is([data-sky=cloud],[data-sky="partly cloudy"],[data-sky=fog],[data-sky=wind])::after {
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(ellipse at 10% 100%,#ffffff45,transparent 50%),radial-gradient(ellipse at 90% 80%,#ffffff38,transparent 45%)
+}
+.weather:is([data-sky=rain],[data-sky=storm],[data-sky=snow])::after {
+ content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(110deg,transparent 0 15px,#ffffff15 16px,transparent 17px)
+}
+.weather[data-sky=snow]::after {background:radial-gradient(circle,#fff9 1.4px,transparent 2px) 5px 9px/22px 23px}
+.weather .weather-city {min-height:32px;font-size:15px;font-weight:600}
+.weather .weather-city select {width:100%;border:0}
+.forecast-slots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:11px}
+.forecast-slots span {display:grid;justify-items:center;gap:4px;align-content:center;padding:5px 0}
+.forecast-slots [aria-current] {background:#ffffff35;border-radius:12px;font-weight:650}
+.forecast-slots b {font-size:16px;line-height:1}
+.forecast-next {display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:3px}
+.weather a {align-self:flex-end;font-size:10px}
+@media(max-width:360px) {
+ .day-board .weather {padding-inline:5px}
+ .forecast-slots,.forecast-next {font-size:10px}
+ .day-board .mini-month {padding-inline:4px}
+ .mini-month>span {font-size:9px;column-gap:1px}
+}
+
+body .workspace.slide-frame {
+ position:fixed;inset:0;z-index:8;width:100vw;height:100dvh;overflow:hidden;
+ background:var(--background);pointer-events:none;will-change:transform
+}
+.slide-frame .main-inner,.sliding-tabs .main-inner {animation:none!important;will-change:transform}
+.sliding-tabs {overflow-x:clip}
+.sliding-tabs .topbar {z-index:12}
+.workspace :is(.day-board,.focus-board,.list-overview,.pageheading,.sectionheading,.writing-stage,.daily-view,.habit-history,.organize-pill) {touch-action:pan-y pinch-zoom}

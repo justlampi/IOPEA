@@ -1,3 +1,4 @@
+import {beginSlide} from "@/lib/tab-slide";
 import {starterListIds,newWorkspaceSettings} from '@/lib/model';
 import {SortPicker} from '@/components/sort-picker';
 import {firstQuote,listColorsForTheme} from '@/lib/colorways';
@@ -160,53 +161,124 @@ const layout=listLayout(currentList),linkedLists=relatedLists(view,lists),inboxE
 const editorList=lists.find(l=>l.id===editor?.listId);
 
 type NavState={view:string;filter:string;query:string;sort:string;bookFilter:string;dailyTab:boolean;scroll:number};
-const navigationHistory=useRef<NavState[]>([]),[historySize,setHistorySize]=useState(0),backStart=useRef<{x:number;y:number;time:number}|null>(null),initializingHabits=useRef(false);
+const navigationHistory=useRef<NavState[]>([]),[historySize,setHistorySize]=useState(0),initializingHabits=useRef(false);
 useEffect(()=>{if(view!=='daily-habits'||loading||loadError||settings.habitsInitialized||initializingHabits.current)return;initializingHabits.current=true;void request('initialize-habits',{}).then(()=>refresh()).catch(e=>toast.error(e.message)).finally(()=>{initializingHabits.current=false})},[view,loading,loadError,settings.habitsInitialized,refresh]);
 const [navigationDirection,setNavigationDirection]=useState("forward");
 const lastListsPage=useRef<NavState|null>(null);
 const dailyTab=useRef(false);
 const inLists=view==="lists"||!!currentList&&!(view==="daily-habits"&&dailyTab.current);
+function inboxOffset(){
+ return document.querySelector<HTMLElement>("main .writing-stage")?.offsetHeight??0;
+}
 function snapshotPage(){return {view,filter,query,sort,bookFilter,dailyTab:dailyTab.current,scroll:window.scrollY}}
 function rememberPage(){const page=snapshotPage();if(inLists)lastListsPage.current=page;navigationHistory.current.push(page);setHistorySize(navigationHistory.current.length)}
-function restorePage(page:NavState){dailyTab.current=page.dailyTab;setView(page.view);setFilter(page.filter);setQuery(page.query);setSort(page.sort);setBookFilter(page.bookFilter);requestAnimationFrame(()=>window.scrollTo({top:page.scroll,behavior:'instant'}))}
+function restorePage(page:NavState){dailyTab.current=page.dailyTab;setView(page.view);setFilter(page.filter);setQuery(page.query);setSort(page.sort);setBookFilter(page.bookFilter);requestAnimationFrame(()=>window.scrollTo({top:Math.max(page.scroll,inboxOffset()),behavior:'instant'}))}
 
 function goBack(){const previous=navigationHistory.current.pop();if(!previous)return;setNavigationDirection("back");setHistorySize(navigationHistory.current.length);if(inLists)lastListsPage.current=snapshotPage();restorePage(previous)}
 const tabs=["lists","all","daily-habits","focus"];
 const tabPages=useRef(new Map<string,NavState>());
 const tabId=inLists?"lists":view;
-function switchTab(target:string){
+const moving=useRef(false);
+function switchTab(target:string,drag=false){
+ if(moving.current)return;
  if(target===tabId){
   if(target==="lists"&&view!=="lists")navigate("lists");
-  else window.scrollTo({top:0,behavior:"smooth"});
+  else window.scrollTo({top:inboxOffset(),behavior:"smooth"});
   return;
  }
  if(tabs.includes(tabId))tabPages.current.set(tabId,snapshotPage());
  const saved=target==="lists"?lastListsPage.current:tabPages.current.get(target);
- const direction=tabs.indexOf(target)<tabs.indexOf(tabId)?"back":"forward";
+ const direction=tabs.indexOf(target)<tabs.indexOf(tabId)?-1:1;
+ const before=snapshotPage();
+ const oldLists=lastListsPage.current;
  const page=saved&&(target!=="lists"||saved.view==="lists"||lists.some(l=>l.id===saved.view))?saved:undefined;
- rememberPage();
- dailyTab.current=target==="daily-habits";
- flushSync(()=>{
-  setSelecting(false);
-  setNavigationDirection(direction);
-  setView(page?.view??target);
-  setFilter(page?.filter??"all");
-  setSort(page?.sort??settings.folderSort?.[target]??"createdAt.desc");
-  setQuery(page?.query??"");
-  setBookFilter(page?.bookFilter??"all");
- });
- const dashboard=document.querySelector<HTMLElement>(".writing-stage")?.offsetHeight??0;
- window.scrollTo({top:page?.scroll??dashboard,behavior:"instant"});
-}
-function swipeTabs(start:{x:number;y:number;time:number},touch:{clientX:number;clientY:number}){
- const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
- if(Math.abs(dx)>74&&Math.abs(dx)>Math.abs(dy)*1.8&&performance.now()-start.time<750){
-  const index=tabs.indexOf(inLists?"lists":view);
-  const target=tabs[index-Math.sign(dx)];
-  if(index>=0&&target)switchTab(target);
+ function mount(){
+  rememberPage();
+  dailyTab.current=target==="daily-habits";
+  flushSync(()=>{
+   setSelecting(false);
+   setNavigationDirection(direction<0?"back":"forward");
+   setView(page?.view??target);
+   setFilter(page?.filter??"all");
+   setSort(page?.sort??settings.folderSort?.[target]??"createdAt.desc");
+   setQuery(page?.query??"");
+   setBookFilter(page?.bookFilter??"all");
+  });
+  window.scrollTo({top:Math.max(page?.scroll??0,inboxOffset()),behavior:"instant"});
  }
+ function rollback(){
+  navigationHistory.current.pop();
+  lastListsPage.current=oldLists;
+  dailyTab.current=before.dailyTab;
+  flushSync(()=>{
+   setHistorySize(navigationHistory.current.length);
+   setView(before.view);
+   setFilter(before.filter);
+   setQuery(before.query);
+   setSort(before.sort);
+   setBookFilter(before.bookFilter);
+  });
+  window.scrollTo({top:before.scroll,behavior:"instant"});
+ }
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches||!tabs.includes(tabId)){
+  mount();
+  return;
+ }
+ moving.current=true;
+ const slide=beginSlide(direction,mount,rollback,()=>{moving.current=false});
+ if(!drag)slide.settle(true);
+ return slide;
 }
-function navigate(id:string,fromDailyTab=false){if(id!==view){setSelecting(false);rememberPage();setNavigationDirection("forward")}requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));dailyTab.current=fromDailyTab;setView(id);setSort(settings.folderSort?.[id]||(lists.find(l=>l.id===id)?.kind==="book"?"finishedDate.desc":"createdAt.desc"));setFilter("all");setQuery("");setBookFilter("all");setOpenMobile(false)}
+function startTabGesture(event:React.TouchEvent<HTMLElement>){
+ if(moving.current||event.touches.length!==1||editor||settingsOpen||toolsOpen||openMobile||selecting)return;
+ const node=event.target as HTMLElement;
+ if(node.closest('[data-horizontal-interaction],.topbar,summary,input,textarea:focus,select,[contenteditable],.note-row,.topic-strip,.short-term-board,.list-drag-handle,[role=slider]')||window.getSelection()?.toString())return;
+ const start=event.touches[0],time=performance.now();
+ const index=tabs.indexOf(tabId);
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let slide:ReturnType<typeof beginSlide>|undefined;
+ let direction=0;
+ const listeners=new AbortController();
+ const signal=listeners.signal;
+ function cancel(){
+  listeners.abort();
+  slide?.settle(false);
+ }
+ function move(e:TouchEvent){
+  if(e.touches.length!==1)return cancel();
+  const dx=e.touches[0].clientX-start.clientX,dy=e.touches[0].clientY-start.clientY;
+  if(!direction){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;
+   if(Math.abs(dx)<Math.abs(dy)*1.5)return cancel();
+   if(start.clientX<40&&historySize&&dx>0)return;
+   if(index<0||!tabs[index-Math.sign(dx)]||reduced)return;
+   if(e.cancelable)e.preventDefault();
+   direction=-Math.sign(dx);
+   slide=switchTab(tabs[index+direction],true);
+  }
+  if(e.cancelable)e.preventDefault();
+  slide?.move(Math.min(1,Math.max(0,-direction*dx/window.innerWidth)));
+ }
+ function end(e:TouchEvent){
+  listeners.abort();
+  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+  const duration=performance.now()-time;
+  if(slide){
+   const distance=-direction*dx;
+   slide.settle(distance>window.innerWidth*.32||distance>48&&distance/duration>.5);
+  }else if(start.clientX<40&&historySize&&isBackSwipe(dx,dy,duration))goBack();
+  else if(index>=0&&Math.abs(dx)>74&&Math.abs(dx)>Math.abs(dy)*1.8){
+   const target=tabs[index-Math.sign(dx)];
+   if(target)switchTab(target);
+  }
+ }
+ // Touch events keep their original target even after the tab is replaced.
+ node.addEventListener("touchmove",move,{passive:false,signal});
+ node.addEventListener("touchend",end,{signal});
+ node.addEventListener("touchcancel",cancel,{signal});
+ window.addEventListener("blur",cancel,{signal});
+}
+function navigate(id:string,fromDailyTab=false){if(id!==view){setSelecting(false);rememberPage();setNavigationDirection("forward")}requestAnimationFrame(()=>window.scrollTo({top:inboxOffset(),behavior:"instant"}));dailyTab.current=fromDailyTab;setView(id);setSort(settings.folderSort?.[id]||(lists.find(l=>l.id===id)?.kind==="book"?"finishedDate.desc":"createdAt.desc"));setFilter("all");setQuery("");setBookFilter("all");setOpenMobile(false)}
 function openEditor(note?:Entry,showDetails=false){const value=note?{...note}:{...freshEntry(currentList?.id||"inbox"),...listDefaults(currentList)};flushSync(()=>{setEditor(value);setEditorDetails(showDetails);setRecovered(null)});if(!value.version&&!showDetails)document.querySelector<HTMLTextAreaElement>('[aria-label="Note text"]')?.focus();}
 const saveEntry=useCallback(async(entry:Entry)=>{mutationEpoch.current++;setSync("saving");try{const result=await request("save",{entry,silent:true});setEntries(old=>[result.entry,...old.filter(x=>x.id!==result.entry.id)]);mutationEpoch.current++;setSync("saved");return result.entry as Entry}catch(e){setSync("offline");throw e}},[]);
 useEffect(()=>{const promote=()=>{const cutoff=Date.now()-86400000;for(const note of entries){if(note.listId==='philosophy'&&!note.completed&&!note.deletedAt&&note.reflectionCheckedAt&&Date.parse(note.reflectionCheckedAt)<=cutoff)void saveEntry({...note,completed:true,completedIn:{...note.completedIn,philosophy:new Date().toISOString()}})}};promote();const id=setInterval(promote,60000);return()=>clearInterval(id)},[entries,saveEntry]);
@@ -343,11 +415,7 @@ return <><Sidebar className="app-sidebar"><SidebarHeader><button className="bran
 <button className="navitem" aria-current={view==="daily-habits"?"page":undefined} onClick={()=>navigate("daily-habits",true)}><CheckCheck/>Daily</button>
 <button className="navitem" aria-current={view==="focus"?"page":undefined} onClick={()=>navigate("focus")}><Waypoints/>Focus</button>
 </nav>
-</SidebarHeader><SidebarContent><div className="navlabel">YOUR LISTS<button className="small-icon" aria-label="Create a list" onClick={()=>createList()}><Plus size={16}/></button></div><div className="navsection">{sidebarTree()}</div></SidebarContent><SidebarFooter><button className="navitem" onClick={()=>{setOpenMobile(false);setSettingsOpen(true)}}><Settings2/>Settings</button></SidebarFooter></Sidebar><main className={`workspace view-${view} ${view==='short-term'&&shortColumns?'short-columns':''}`} onTouchStart={e=>{backStart.current=null;if(e.touches.length!==1||editor||settingsOpen||toolsOpen||openMobile )return;const t=e.touches[0];const target=e.target as Element;
- if(target.closest('[data-horizontal-interaction],.topbar,summary,input,textarea:focus,select,[contenteditable],.note-row,.topic-strip,.short-term-board,.list-drag-handle,[role=slider]')||window.getSelection()?.toString())return;backStart.current={x:t.clientX,y:t.clientY,time:performance.now()}}} onTouchCancel={()=>{backStart.current=null}} onTouchEndCapture={e=>{const start=backStart.current;backStart.current=null;if(!start||window.getSelection()?.toString())return;const t=e.changedTouches[0];
- if(start.x<40&&historySize&&isBackSwipe(t.clientX-start.x,t.clientY-start.y,performance.now()-start.time)){e.stopPropagation();goBack();return}
- swipeTabs(start,t);
- }}><header className="topbar"><SidebarTrigger aria-label="Toggle lists sidebar"/>{historySize>0&&<button className="iconbutton back-button" aria-label="Previous page" onClick={goBack}><ChevronLeft size={20}/></button>}<div className="sync-label" role="status">{sync==="saved"?<HardDrive size={16}/>:sync==="offline"?<CircleAlert size={16}/>:<LoaderCircle size={16} className="spin"/>}<span>{sync==="saved"?"Saved on this device":sync==="offline"?"Storage needs attention":sync==="saving"?"Saving…":"Opening storage…"}</span></div><button className="iconbutton search-launch" aria-label="Search notes" aria-keyshortcuts="Meta+k Control+k" onClick={()=>setSearchOpen(true)}><Search size={20}/></button><button className="iconbutton calendar-access" aria-label="Open calendar" aria-pressed={view==='calendar'} onClick={()=>navigate("calendar")}><CalendarDays size={21}/></button></header><div key={view} className={`main-inner page-enter-${navigationDirection}`}>{view==="all"&&<HomeWriting widgets={<DayBoard lists={lists} entries={active} save={saveEntry} open={onOpenCard} calendar={()=>navigate("calendar")}/>} quotes={settings.quotes} markers={settings.markers} lists={rankedLists} defaultListId={currentList?.id||"inbox"} autoSort={settings.autoSort} blocked={loading||!!loadError} save={saveEntry}/>}<div className="pageheading"><div><h1>{heading}<span className="heading-dot">.</span></h1>{view==="all"&&<small className="home-count">{active.length} active {active.length===1?"note":"notes"} · {entries.filter(n=>n.createdAt&&localDate(new Date(n.createdAt))===today).length} written today</small>}</div>{(view==="all"||view==="calendar")&&<div className="workspace-tools"><button className="secondary" onClick={()=>setToolsOpen(true)}><MoreHorizontal size={16}/>Tools</button></div>}{view==="lists"&&<button className="compact-control" onClick={()=>createList()}>+ New list</button>}{currentList&&view!=='short-term'&&<button className="compact-control" onClick={()=>createList(currentList.id)}>+ Subfolder</button>}{currentList&&!query&&<>{view!=='short-term'&&<details className="folder-menu"><summary className="compact-control" aria-label="Folder actions">…</summary><div><button className="textbutton" onClick={()=>downloadList(currentList)}><Download size={16}/>Download list as text</button><button className="secondary" disabled={!active.some(n=>(n.listId===currentList.id||n.alsoIn?.includes(currentList.id))&&(currentList.id!=="inbox"||!finishedIn(n,"inbox")))} onClick={()=>startSort(active.filter(n=>(n.listId===currentList.id||n.alsoIn?.includes(currentList.id))),currentList.id)}>Sort this folder</button><button className="secondary" onClick={()=>navigate("lists")}>Lists</button><button className="secondary" onClick={()=>setToolsOpen(true)}>Tools</button></div></details>}</>}{view==='short-term'&&!query&&<div className="short-heading-actions"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="iconbutton" aria-label="Short-term list actions"><MoreHorizontal size={20}/></button></DropdownMenuTrigger><DropdownMenuContent align="end">{currentList&&<><DropdownMenuItem onSelect={()=>createList(currentList.id)}>New subfolder</DropdownMenuItem><DropdownMenuItem onSelect={()=>void downloadList(currentList)}>Download list as text</DropdownMenuItem><DropdownMenuItem onSelect={()=>startSort(active.filter(n=>memberships(n).includes(currentList.id)),currentList.id)}>Sort into lists</DropdownMenuItem></>}<DropdownMenuItem onSelect={()=>setToolsOpen(true)}>Tools</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>}</div>
+</SidebarHeader><SidebarContent><div className="navlabel">YOUR LISTS<button className="small-icon" aria-label="Create a list" onClick={()=>createList()}><Plus size={16}/></button></div><div className="navsection">{sidebarTree()}</div></SidebarContent><SidebarFooter><button className="navitem" onClick={()=>{setOpenMobile(false);setSettingsOpen(true)}}><Settings2/>Settings</button></SidebarFooter></Sidebar><main className={`workspace view-${view} ${view==='short-term'&&shortColumns?'short-columns':''}`} onTouchStart={startTabGesture}><header className="topbar"><SidebarTrigger aria-label="Toggle lists sidebar"/>{historySize>0&&<button className="iconbutton back-button" aria-label="Previous page" onClick={goBack}><ChevronLeft size={20}/></button>}<div className="sync-label" role="status">{sync==="saved"?<HardDrive size={16}/>:sync==="offline"?<CircleAlert size={16}/>:<LoaderCircle size={16} className="spin"/>}<span>{sync==="saved"?"Saved on this device":sync==="offline"?"Storage needs attention":sync==="saving"?"Saving…":"Opening storage…"}</span></div><button className="iconbutton search-launch" aria-label="Search notes" aria-keyshortcuts="Meta+k Control+k" onClick={()=>setSearchOpen(true)}><Search size={20}/></button><button className="iconbutton calendar-access" aria-label="Open calendar" aria-pressed={view==='calendar'} onClick={()=>navigate("calendar")}><CalendarDays size={21}/></button></header><div key={view} className={`main-inner page-enter-${navigationDirection}`}>{view==="all"&&<HomeWriting widgets={<DayBoard lists={lists} entries={active} save={saveEntry} open={onOpenCard} calendar={()=>navigate("calendar")}/>} quotes={settings.quotes} markers={settings.markers} lists={rankedLists} defaultListId={currentList?.id||"inbox"} autoSort={settings.autoSort} blocked={loading||!!loadError} save={saveEntry}/>}<div className="pageheading"><div><h1>{heading}<span className="heading-dot">.</span></h1>{view==="all"&&<small className="home-count">{active.length} active {active.length===1?"note":"notes"} · {entries.filter(n=>n.createdAt&&localDate(new Date(n.createdAt))===today).length} written today</small>}</div>{(view==="all"||view==="calendar")&&<div className="workspace-tools"><button className="secondary" onClick={()=>setToolsOpen(true)}><MoreHorizontal size={16}/>Tools</button></div>}{view==="lists"&&<button className="compact-control" onClick={()=>createList()}>+ New list</button>}{currentList&&view!=='short-term'&&<button className="compact-control" onClick={()=>createList(currentList.id)}>+ Subfolder</button>}{currentList&&!query&&<>{view!=='short-term'&&<details className="folder-menu"><summary className="compact-control" aria-label="Folder actions">…</summary><div><button className="textbutton" onClick={()=>downloadList(currentList)}><Download size={16}/>Download list as text</button><button className="secondary" disabled={!active.some(n=>(n.listId===currentList.id||n.alsoIn?.includes(currentList.id))&&(currentList.id!=="inbox"||!finishedIn(n,"inbox")))} onClick={()=>startSort(active.filter(n=>(n.listId===currentList.id||n.alsoIn?.includes(currentList.id))),currentList.id)}>Sort this folder</button><button className="secondary" onClick={()=>navigate("lists")}>Lists</button><button className="secondary" onClick={()=>setToolsOpen(true)}>Tools</button></div></details>}</>}{view==='short-term'&&!query&&<div className="short-heading-actions"><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="iconbutton" aria-label="Short-term list actions"><MoreHorizontal size={20}/></button></DropdownMenuTrigger><DropdownMenuContent align="end">{currentList&&<><DropdownMenuItem onSelect={()=>createList(currentList.id)}>New subfolder</DropdownMenuItem><DropdownMenuItem onSelect={()=>void downloadList(currentList)}>Download list as text</DropdownMenuItem><DropdownMenuItem onSelect={()=>startSort(active.filter(n=>memberships(n).includes(currentList.id)),currentList.id)}>Sort into lists</DropdownMenuItem></>}<DropdownMenuItem onSelect={()=>setToolsOpen(true)}>Tools</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>}</div>
 {loadError&&<div className="error-banner" role="alert"><span>{loadError}</span><button onClick={()=>refresh()}>Try again</button></div>}
 {recovered&&<div className="draft-banner"><span>You have an unfinished note.</span><button onClick={()=>{setEditor(recovered);setBaseline("");setRecovered(null)}}>Resume writing</button><button onClick={()=>{setRecovered(null);storeDraft("commonplace-editor",null)}} aria-label="Dismiss recovered draft"><X size={16}/></button></div>}
 {currentList&&<div className="linked-lists">{linkedLists.length>0&&<span><Link2 size={15}/>Related lists</span>}{linkedLists.map(l=><button className="secondary" key={l.id} onClick={()=>navigate(l.id)}>{l.name}<ChevronRight size={15}/></button>)}{!builtinLists.some(l=>l.id===view)&&<button className="textbutton" onClick={()=>{setEditingList(currentList);setAddListOpen(true)}}><Settings2 size={16}/>Edit list & links</button>}</div>}
@@ -360,12 +428,7 @@ return <><Sidebar className="app-sidebar"><SidebarHeader><button className="bran
 {matchingLists.length>0&&<section className="search-list-results" aria-label="Matching lists"><h2>Lists</h2>{matchingLists.map(l=><button key={l.id} onClick={()=>navigate(l.id)}><i style={{background:l.color}}/><span>{listPath(l,lists)}</span><small>{listCounts[l.id]||0} notes</small><ChevronRight size={16}/></button>)}</section>}{view!=="all"&&view!=="focus"&&view!=="calendar"&&!currentList&&<div className="workspace-tools">{view!=="lists"&&<button className="secondary" onClick={()=>navigate("lists")}><Folder size={16}/>Lists</button>}<button className="secondary" onClick={()=>setToolsOpen(true)}><MoreHorizontal size={16}/>Tools</button></div>}
 {selecting&&<div className="batch-toolbar"><button className="iconbutton" aria-label="Finish selecting" onClick={()=>{setSelecting(false);setSelected(new Set())}}><X size={17}/></button><label><Checkbox aria-label="Select all matching entries" checked={selectableIds.length>0&&selectableIds.every(id=>selected.has(id))} onCheckedChange={v=>setSelected(v?new Set(selectableIds):new Set())}/>Select all · {selectedHere.length} selected</label>{settings.studioStyle?<details className="selection-menu"><summary aria-label="Selected note actions"><MoreHorizontal size={20}/></summary><div>{selectionActions()}</div></details>:selectionActions()}</div>}
 {view==="lists"?<section><div className="columns-control" role="group" aria-label="List columns"><span>Columns</span><button aria-pressed={!settings.listColumns} onClick={()=>void changeSettings({...settings,listColumns:undefined})}>Auto</button>{[2,3,4].map(count=><button key={count} aria-pressed={settings.listColumns===count} onClick={()=>void changeSettings({...settings,listColumns:count})}>{count}</button>)}</div><div className="list-overview" data-columns={settings.listColumns} style={settings.listColumns?{gridTemplateColumns:'repeat('+settings.listColumns+',minmax(0,1fr))'}:undefined}>{orderedLists.filter(l=>!l.parentId).map(listPreview)}</div></section>:view==="daily-agenda"?<DailyAgenda entries={entries} save={saveEntry} onOpen={openEditor} today={today}/>:view==="focus"?<><DayBoard lists={lists} focus entries={active} save={saveEntry} open={onOpenCard} calendar={()=>navigate("calendar")}/><details className="day-check"><summary>Word statistics</summary><WordStats entries={active} find={openConcept}/></details></>:view==="calendar"?<DayCalendar save={saveEntry} state={cal} change={setCal} addNote={(day,id)=>{setCal({...cal,mode:'journal'});openEditor({...freshEntry(id),entryDate:day})}} onVisibleEntries={setCalendarEntryIds} onOpenNote={onOpenCard} entries={entries} lists={calendarLists} weekStart={settings.weekStart} today={today} renderEntry={row} onImport={()=>setCalendarImport(true)}/>:<>{currentList?.kind==="book"&&!query&&<details className="book-index"><summary>Book index · {visible.length}</summary>{visible.map(n=><button key={n.id} onClick={()=>openEditor(n)}><span className="book-index-title"><strong>{n.title}</strong><small>{n.creator||"Unknown author"}</small></span><BookDates entry={n}/></button>)}</details>}{currentList?.kind==='album'&&!query&&<RatedAlbums entries={active.filter(n=>view==='albums'?lists.find(l=>l.id===n.listId)?.kind==='album':n.listId===view)} onOpen={openEditor}/>} {view==='daily-habits'&&<><DailyDatePicker day={dailyDay} today={today} onChange={setDailyDay}/><div className="segmented daily-view">{[['both','Both'],['habits','Habits'],['agenda','Agenda']].map(([id,label])=><button key={id} aria-pressed={dailyMode===id} onClick={()=>setDailyMode(id)}>{label}</button>)}</div>{dailyMode!=='habits'&&<DailyAgenda entries={entries} save={saveEntry} onOpen={openEditor} today={today} selectedDay={dailyDay} onDayChange={setDailyDay}/>}</>}{(view!=='daily-habits'||dailyMode!=='agenda')&&<><div className={view==="daily-habits"?"sectionheading recentheading habit-controls":"sectionheading recentheading"}><div className="note-heading"><h2 onClick={view==="daily-habits"?()=>setFilter("all"):undefined}>{query?`Results for “${query}”`:view==="all"?(homeScope==='list:inbox'?"Inbox":homeScope==='all'?"Your notes":homeScope.startsWith('folder:')?homeScope.slice(7):lists.find(l=>l.id===homeScope.slice(5))?.name||"Your notes"):currentList?.kind==="task"&&view!=="daily-habits"?[filter!=="completed"&&visible.filter(n=>!doneHere(n)).length+" open",filter!=="open"&&visible.filter(doneHere).length+" done"].filter(Boolean).join(" · "):`${(view==="daily-habits"?active.filter(n=>n.listId===view&&!n.habitHidden).length:visible.length)} ${view==="daily-habits"?"habit":currentList?.kind==="book"?"book":currentList?.kind==="album"?"album":currentList?.kind==="task"?"to-do":"note"}${visible.length===1?"":"s"}`}</h2>{view!=="trash"&&<Tabs value={filter} onValueChange={setFilter}><TabsList>{view!=="daily-habits"&&view!=="all"&&<TabsTrigger value="all">All</TabsTrigger>}{view!=="daily-habits"&&<TabsTrigger value="pinned">Pinned</TabsTrigger>}{currentList?.kind==="task"&&<><TabsTrigger value="open">Open</TabsTrigger></>}</TabsList></Tabs>}{bookView&&<label className="book-filter"><span className="sr-only">Book status</span><select className="compact-control" value={bookFilter} onChange={e=>setBookFilter(e.target.value)}>{[["all","All books"],["read","Read"],["reading","Open books"],["want","Want to read"],["inventory","My inventory"],["wish","Want to get"]].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}</div><div className="note-view-controls">{view==="all"&&!query&&<div className="scope-picker"><button className="compact-control" aria-pressed={homeScope==="list:inbox"} onClick={()=>{setHomeScope("list:inbox");setFilter("all");setScopeOpen(false)}}>Inbox</button><button className="compact-control" aria-pressed={homeScope==="all"} onClick={()=>{setHomeScope("all");setScopeOpen(!scopeOpen);setFilter("all")}}>All ▾</button>{scopeOpen&&<div className="scope-choices">{orderedLists.map(l=><button className="compact-control" key={l.id} onClick={()=>{setHomeScope("list:"+l.id);setFilter("all");setScopeOpen(false)}}>{listPath(l,lists)}</button>)}</div>}</div>}{<SortPicker label="Sort notes" value={sort} onChange={value=>{setSort(value);if(currentList)void changeSettings({...settings,folderSort:{...settings.folderSort,[view]:value}})}} options={[...(currentList?.id==="short-term"||view==="all"&&homeScope==="list:short-term"?[{value:"taskPriority",label:"Urgency · red, yellow, green"}]:[]),{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"},{value:"title",label:"Title A–Z"},{value:"due",label:"Due date"},{value:"rating",label:"Highest rated"},...[["entryDate","Entry date"],["createdAt","Written"],["updatedAt","Last edited"],["dueDate","Due date"],...(["book","diary","dream"].includes(layout)?[["startedDate","Started reading"],["finishedDate","Finished reading"]]:[])].flatMap(([key,label])=>[{value:key+".desc",label:label+" · newest first"},{value:key+".asc",label:label+" · oldest first"}])]}/>}{view==="daily-habits"&&<button className="compact-control" aria-label="Customize habits" onClick={()=>setHabitsOpen(true)}><Settings2 size={15}/></button>}</div></div>{loading?<div className="loading-notes"><Skeleton className="h-20 w-full"/><Skeleton className="h-20 w-full"/></div>:visible.length?<div className={`entries-layout entries-${layout}`}>{bookView?[...bookYears.keys()].sort((a,b)=>a&&b?b.localeCompare(a):Number(!a)-Number(!b)).map(year=><section className="task-date-group" key={year}><h3>{year||"No start date"}</h3>{bookYears.get(year)!.map(row)}</section>):view==='short-term'&&shortColumns?<ShortTermBoard entries={displayed} renderEntry={row}/>:displayed.map(row)}</div>:!loadError&&<Empty className="empty-state"><Feather size={30}/><EmptyTitle>{query?"No matching notes.":view==="trash"?"Nothing in Recently deleted.":filter!=="all"?"No notes in this view yet.":"Make room for your first thought."}</EmptyTitle><EmptyDescription>{query?"Try another word, or clear your search.":view==="trash"?"Deleted notes can be restored here.":"You don’t have to know where it belongs yet."}</EmptyDescription>{!query&&view!=="all"&&view!=="trash"&&<button className="textbutton" onClick={()=>openEditor()}>Write a note</button>}</Empty>}{wantedBooks.length>0&&<details className="note-archive" open={bookFilter==="want"}><summary>Want to read ({wantedBooks.length})</summary>{wantedBooks.map(row)}</details>}{completedRows.length>0&&<details className="note-archive"><summary>{view==="daily-habits"?"Completed that day":"Completed"} ({completedRows.length})</summary>{completedRows.map(row)}</details>}{view==='daily-habits'&&dailyMode!=='agenda'&&<HabitHistory entries={entries} day={dailyDay} onDayChange={setDailyDay}/>}{deletedRows.length>0&&<details className="note-archive"><summary>Deleted ({deletedRows.length})</summary>{deletedRows.map(n=>n.deletedAt?row(n):<div key={n.id}>{n.title} <button className="secondary" onClick={()=>modify(n,{alsoIn:[...n.alsoIn||[],archiveScope!],removedFrom:Object.fromEntries(Object.entries(n.removedFrom||{}).filter(([id])=>id!==archiveScope))})}>Restore to this folder</button></div>)}</details>}</>}</>}
-</div></main><nav className="phone-navigation" onTouchStart={e=>{
- const touch=e.touches[0];backStart.current={x:touch.clientX,y:touch.clientY,time:performance.now()};
-}} onTouchEnd={e=>{
- const start=backStart.current;backStart.current=null;
- if(start)swipeTabs(start,e.changedTouches[0]);
-}} aria-label="Phone navigation" data-current-tab={inLists?'lists':view==='all'?'inbox':view==='daily-habits'&&dailyTab.current?'daily':view==='focus'?'focus':undefined}><button aria-current={inLists?'page':undefined} onClick={()=>switchTab("lists")}><Folder size={20}/><span>Lists</span></button><button aria-current={view==='all'?'page':undefined} onClick={()=>switchTab('all')}><Inbox size={20}/><span>Inbox</span></button><button onClick={()=>switchTab('daily-habits')} aria-current={view==='daily-habits'&&dailyTab.current?'page':undefined}><CheckCheck size={20}/><span>Daily</span></button><button aria-current={view==='focus'?'page':undefined} onClick={()=>switchTab('focus')}><Waypoints size={20}/><span>Focus</span></button></nav>
+</div></main><nav className="phone-navigation" onTouchStart={startTabGesture} aria-label="Phone navigation" data-current-tab={inLists?'lists':view==='all'?'inbox':view==='daily-habits'&&dailyTab.current?'daily':view==='focus'?'focus':undefined}><button aria-current={inLists?'page':undefined} onClick={()=>switchTab("lists")}><Folder size={20}/><span>Lists</span></button><button aria-current={view==='all'?'page':undefined} onClick={()=>switchTab('all')}><Inbox size={20}/><span>Inbox</span></button><button onClick={()=>switchTab('daily-habits')} aria-current={view==='daily-habits'&&dailyTab.current?'page':undefined}><CheckCheck size={20}/><span>Daily</span></button><button aria-current={view==='focus'?'page':undefined} onClick={()=>switchTab('focus')}><Waypoints size={20}/><span>Focus</span></button></nav>
 {searchOpen&&<SearchOverlay entries={entries} lists={lists} open={!editor} initial={searchInitial} all={text=>{setSearchInitial("");setSearchOpen(false);navigate("notes");setQuery(text)}} close={()=>{setSearchOpen(false);setSearchInitial("")}} edit={onOpenCard} navigate={navigate}/>}
 {editor&&<NoteEditor markers={settings.markers} onSplit={n=>{setEditor(null);setSplitEntry(n)}} initialDetails={editorDetails} key={editor.id} entry={editor} lists={rankedLists} save={saveEntry} weekStart={settings.weekStart} onClose={()=>{setEditor(null);setRecovered(null)}}/>}
 {folderOptions&&<FolderOptions list={folderOptions} lists={lists} entries={entries} onClose={()=>setFolderOptions(null)} onClear={notes=>clearFolder(folderOptions,notes)} onDelete={(notes,ids)=>deleteFolder(folderOptions,notes,ids)}/>}
@@ -377,7 +440,7 @@ return <><Sidebar className="app-sidebar"><SidebarHeader><button className="bran
    <DialogTitle className="sr-only">Find a list</DialogTitle>
    <DialogDescription className="sr-only">Choose a destination to file immediately.</DialogDescription>
    <label className="list-search"><Search size={18}/><input type="search" placeholder="Find a list" aria-label="Find a list" value={listSearch} onChange={event=>setListSearch(event.target.value)}/></label>
-   {listSearch.trim()&&<div className="filing-matches">
+   {<div className="filing-matches" key={listSearch}>
     {rankedLists.filter(l=>l.id!=="inbox"&&listPath(l,lists).toLowerCase().includes(listSearch.trim().toLowerCase())).map(l=>
      <button key={l.id} disabled={busy} style={{"--topic-color":l.color} as React.CSSProperties}
       onClick={()=>saveFiling([l.id,...filingIds.filter(id=>id!=="inbox"&&id!==l.id)])}>

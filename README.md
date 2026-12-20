@@ -32,7 +32,7 @@ The note menu and editor’s List & dates panel include **Split into notes**. Ch
 
 ## Home, Focus and calendar
 
-Home saves quick text drafts on this device. Use ⋯ to choose lists and the arrow to save. Scroll to the widgets or use the down arrow. Weather uses Munich by default. Switch to Jestetten in the tile. The selection stays on this device and Open-Meteo receives the selected city coordinates. The widget below keeps its own draft and swipeable list choices. The forecast refreshes every 30 minutes while Home stays open.
+Home saves quick text drafts on this device. Use ⋯ to choose lists and the arrow to save. Scroll to the widgets or use the down arrow. Weather uses Munich by default. Switch to Jestetten in the tile. The selection stays on this device and Open-Meteo receives the selected city coordinates. The widget below keeps its own draft and swipeable list choices. The forecast refreshes every 15 minutes while Home stays open.
 
 Tap a saved note to read it, tap the text to edit, or double-tap the preview to select it. Organize shows newest notes first. Tap a destination to advance, hold to choose several lists, then apply your changes.
 
