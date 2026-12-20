@@ -1292,3 +1292,7 @@ body .workspace.slide-frame {
  radial-gradient(ellipse at 88% 73%,#d1e8ff40 0%,transparent 44%),
  radial-gradient(ellipse at 101% 99%,#f3f6ff70 0%,transparent 40%)
 }
+.sorting-dialog .filing-grid .sort-add-list {display:flex;justify-content:center;gap:4px;border:1px dashed var(--border);background:var(--muted)}
+.sort-add-list svg {flex:none}
+.sort-new-list {display:flex;gap:6px;margin-block:6px}
+.sort-new-list input {flex:1;min-width:0;font-size:16px}

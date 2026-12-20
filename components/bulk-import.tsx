@@ -10,7 +10,7 @@ import {listPath,DELETED_DESTINATION} from "@/lib/list-tree";
 import {reviewChanges,reviewDestinations,oldestFirst} from "@/lib/collection-tools";
 import {inferList as suggestReviewList} from "@/lib/bulk-import";
 import {noteText} from "@/lib/note-features";
-import {Upload,ArrowRight,X} from "lucide-react";
+import {Upload,ArrowRight,X,FolderPlus} from "lucide-react";
 export function BulkImport({open,onOpenChange,existing,lists,onImport}:{open:boolean;onOpenChange:(v:boolean)=>void;existing:Entry[];lists:List[];onImport:(entries:Entry[],lists:List[],options?:BackupImportOptions)=>Promise<number>}){
  const [text,setText]=useState(""),[destination,setDestination]=useState("auto"),[split,setSplit]=useState("auto"),[year,setYear]=useState(""),[rows,setRows]=useState<ImportRow[]>([]),[custom,setCustom]=useState<List[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false),[moveTo,setMoveTo]=useState("diary");
  const options=[...lists,...custom.filter(l=>!lists.some(x=>x.id===l.id))],count=rows.filter(r=>r.included).length;
@@ -50,12 +50,26 @@ export function BulkImport({open,onOpenChange,existing,lists,onImport}:{open:boo
  <div className="import-review-list">{rows.map((r,i)=><article className={r.included?"import-review":"import-review skipped"} key={r.entry.id+"-"+i}><div className="import-review-top"><Checkbox aria-label={"Include entry "+(i+1)} checked={r.included} disabled={r.duplicate||busy} onCheckedChange={v=>setRows(old=>old.map((x,j)=>i===j?{...x,included:v===true}:x))}/><input className="field" aria-label={"Import title "+(i+1)} value={r.entry.title} disabled={r.duplicate} onChange={e=>edit(i,{title:e.target.value})}/><button className="iconbutton" aria-label={"Skip entry "+(i+1)} onClick={()=>setRows(old=>old.map((x,j)=>j===i?{...x,included:false}:x))}><X size={16}/></button></div><div className="import-review-meta"><select className="field" aria-label={"Import list "+(i+1)} value={r.entry.listId} disabled={r.duplicate} onChange={e=>edit(i,{listId:e.target.value})}>{options.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><span>{r.reason}</span></div><details><summary>Review text{r.entry.rating>0?" · "+r.entry.rating+"/10":""}{r.entry.sourceDate?" · "+r.entry.sourceDate:""}</summary><textarea className="field" aria-label={"Import content "+(i+1)} value={r.entry.content} disabled={r.duplicate} onChange={e=>edit(i,{content:e.target.value})}/><div className="editor-fields"><label>Entry date<input aria-label={"Import date "+(i+1)} className="field" type="date" value={r.entry.entryDate||""} onChange={e=>edit(i,{entryDate:e.target.value})}/></label>{["book","album"].includes(options.find(l=>l.id===r.entry.listId)?.kind||"")&&<label>Rating / 10<input aria-label={"Import rating "+(i+1)} className="field" type="number" step=".01" min="0" max="10" value={r.entry.rating} onChange={e=>edit(i,{rating:Number(e.target.value)})}/></label>}</div>{["book","album"].includes(options.find(l=>l.id===r.entry.listId)?.kind||"")&&<label>Author / artist<input className="field" aria-label={"Import creator "+(i+1)} value={r.entry.creator} onChange={e=>edit(i,{creator:e.target.value})}/></label>}</details></article>)}</div><button className="primary bulk-save" disabled={(!count&&!(preserveBackup&&(restoreSettings||custom.length)))||busy} onClick={save}>{busy?"Saving on this device…":count?`Import ${count} entries`:"Import backup settings & lists"}<ArrowRight size={16}/></button></>}
  </DialogContent></Dialog>
 }
-export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestionsChange,parentId}:{entries:Entry[];lists:List[];onClose:()=>void;onSave:(entries:Entry[])=>Promise<void>;suggestions:boolean;onSuggestionsChange:(enabled:boolean)=>void;parentId?:string}){
+export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestionsChange,parentId,onCreateList}:{entries:Entry[];lists:List[];onClose:()=>void;onSave:(entries:Entry[])=>Promise<void>;suggestions:boolean;onSuggestionsChange:(enabled:boolean)=>void;parentId?:string;onCreateList:(name:string)=>Promise<void>}){
  const [choices,setChoices]=useState<Record<string,string>>({});
  const [finished,setFinished]=useState<Record<string,boolean>>({});
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const [members,setMembers]=useState<Record<string,string[]>>({});
  const [multi,setMulti]=useState('');
+ const [creating,setCreating]=useState(false),[newName,setNewName]=useState('');
+ async function createList(event:React.FormEvent){
+  event.preventDefault();
+  const name=newName.trim();
+  if(!name||busy)return;
+  setBusy(true);
+  setError("");
+  try{
+   await onCreateList(name);
+   setNewName("");
+   setCreating(false);
+  }catch(error){setError((error as Error).message)}
+  finally{setBusy(false)}
+ }
  const [index,setIndex]=useState(0);
  const queue=useMemo(()=>oldestFirst(entries,true),[entries]);
  const position=useRef<HTMLSpanElement>(null);
@@ -110,7 +124,7 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
         if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);
        }}><span>{noteText(n)}</span></header>
       <fieldset disabled={busy}>
-       <div className="topic-grid filing-grid" style={{"--columns":Math.min(7,Math.max(4,Math.ceil(destinations.length/6)))} as React.CSSProperties} role="group" aria-label={`Destination for note ${index+1}`}>{destinations.map(l=>{
+       <div className="topic-grid filing-grid" style={{"--columns":Math.min(7,Math.max(4,Math.ceil((destinations.length+1)/6)))} as React.CSSProperties} role="group" aria-label={`Destination for note ${index+1}`}>{destinations.map(l=>{
         const selected=members[n.id]||[destination,...n.alsoIn||[]];
         function select(ids:string[]){setMembers(old=>({...old,[n.id]:ids}));setChoices(old=>({...old,[n.id]:ids[0]}))}
         function begin(){held.current=true;setMulti(n.id);select([l.id,...selected.filter(id=>id!==l.id&&id!==n.listId&&id!==DELETED_DESTINATION)])}
@@ -119,7 +133,13 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
          onPointerDown={()=>{held.current=false;clearTimeout(hold.current);hold.current=setTimeout(begin,450)}}
          onPointerUp={()=>clearTimeout(hold.current)} onPointerCancel={()=>clearTimeout(hold.current)} onPointerLeave={()=>clearTimeout(hold.current)}
          onClick={()=>{if(held.current){held.current=false;return}if(multi!==n.id){select([l.id,...(parentId?[n.listId,...n.alsoIn||[]].filter(id=>id!==parentId&&id!==l.id):[])]);step(1);return}const ids=selected.includes(l.id)?selected.filter(id=>id!==l.id):[...selected,l.id];if(ids.length)select(ids)}}><i/>{destinations.some(other=>other.id!==l.id&&other.name===l.name)?listPath(l,lists):l.name}</button>
-       })}</div>
+       })}
+        <button type="button" className="topic-tile sort-add-list" aria-expanded={creating} onClick={()=>setCreating(value=>!value)}><FolderPlus size={16}/>New list</button>
+       </div>
+       {creating&&<form className="sort-new-list" onSubmit={createList}>
+        <input className="field" aria-label="New list name" placeholder="List name" value={newName} maxLength={100} onChange={event=>setNewName(event.target.value)} autoFocus/>
+        <button className="secondary" disabled={!newName.trim()||busy}>Create</button>
+       </form>}
        <div className="sorting-actions">
         <button className="secondary danger" aria-pressed={destination===DELETED_DESTINATION} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setFinished(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:DELETED_DESTINATION}));step(1)}}>Delete</button>
         <label className="secondary sorting-finished"><input type="checkbox" checked={destination!==DELETED_DESTINATION&&(finished[n.id]??n.completed)} onChange={e=>{const checked=e.target.checked;setFinished(old=>({...old,[n.id]:checked}));if(checked&&destination===DELETED_DESTINATION)setChoices(old=>({...old,[n.id]:n.listId}))}}/>Completed</label>
