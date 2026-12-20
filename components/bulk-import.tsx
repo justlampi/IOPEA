@@ -6,7 +6,7 @@ import {prepareBulk,type ImportRow,inferList} from "@/lib/bulk-import";
 import {readBackupZip,type ArchiveChoice,type BackupImportOptions} from "@/lib/backup-import";
 import {type Entry,type List,type Settings} from "@/lib/model";
 import {TopicGrid} from "@/components/topic-grid";
-import {DELETED_DESTINATION} from "@/lib/list-tree";
+import {listPath,DELETED_DESTINATION} from "@/lib/list-tree";
 import {reviewChanges,reviewDestinations,oldestFirst} from "@/lib/collection-tools";
 import {inferList as suggestReviewList} from "@/lib/bulk-import";
 import {noteText} from "@/lib/note-features";
@@ -67,7 +67,7 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
  }
 
  const hold=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),held=useRef(false);
- const destinations=reviewDestinations(lists,parentId),auto=suggestions&&!parentId;
+ const destinations=parentId?reviewDestinations(lists,parentId):lists.filter(l=>!l.deletedAt),auto=suggestions&&!parentId;
  const staged=new Map(reviewChanges(entries,choices,auto,suggestReviewList,lists,parentId,finished).map(note=>[note.id,note]));
  const changes=entries.flatMap(n=>{
   const updated=staged.get(n.id);
@@ -107,15 +107,15 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
         if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1);
        }}><span>{noteText(n)}</span></header>
       <fieldset disabled={busy}>
-       <div className="topic-grid filing-grid" role="group" aria-label={`Destination for note ${index+1}`}>{destinations.map(l=>{
+       <div className="topic-grid filing-grid" style={{"--columns":Math.min(7,Math.max(4,Math.ceil(destinations.length/6)))} as React.CSSProperties} role="group" aria-label={`Destination for note ${index+1}`}>{destinations.map(l=>{
         const selected=members[n.id]||[destination,...n.alsoIn||[]];
         function select(ids:string[]){setMembers(old=>({...old,[n.id]:ids}));setChoices(old=>({...old,[n.id]:ids[0]}))}
         function begin(){held.current=true;setMulti(n.id);select([l.id,...selected.filter(id=>id!==l.id&&id!==n.listId&&id!==DELETED_DESTINATION)])}
-        return <button key={l.id} className="topic-tile" style={{'--topic-color':l.color} as React.CSSProperties} aria-pressed={selected.includes(l.id)}
+        return <button key={l.id} className="topic-tile" aria-label={listPath(l,lists)} title={listPath(l,lists)} style={{'--topic-color':l.color} as React.CSSProperties} aria-pressed={selected.includes(l.id)}
          onContextMenu={e=>{e.preventDefault();clearTimeout(hold.current);begin()}}
          onPointerDown={()=>{held.current=false;clearTimeout(hold.current);hold.current=setTimeout(begin,450)}}
          onPointerUp={()=>clearTimeout(hold.current)} onPointerCancel={()=>clearTimeout(hold.current)} onPointerLeave={()=>clearTimeout(hold.current)}
-         onClick={()=>{if(held.current){held.current=false;return}if(multi!==n.id){select([l.id,...(parentId?[n.listId,...n.alsoIn||[]].filter(id=>id!==parentId&&id!==l.id):[])]);step(1);return}const ids=selected.includes(l.id)?selected.filter(id=>id!==l.id):[...selected,l.id];if(ids.length)select(ids)}}><i/>{l.name}</button>
+         onClick={()=>{if(held.current){held.current=false;return}if(multi!==n.id){select([l.id,...(parentId?[n.listId,...n.alsoIn||[]].filter(id=>id!==parentId&&id!==l.id):[])]);step(1);return}const ids=selected.includes(l.id)?selected.filter(id=>id!==l.id):[...selected,l.id];if(ids.length)select(ids)}}><i/>{destinations.some(other=>other.id!==l.id&&other.name===l.name)?listPath(l,lists):l.name}</button>
        })}</div>
        <div className="sorting-actions">
         <button className="secondary danger" aria-pressed={destination===DELETED_DESTINATION} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setFinished(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:DELETED_DESTINATION}));step(1)}}><Trash2 size={14}/>Deleted</button>

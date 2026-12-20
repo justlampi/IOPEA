@@ -1,21 +1,21 @@
 import { calendarIndex, sortedDay } from "@/lib/calendar-index";
 import { category } from "@/lib/memory";
 import { exportCalendar } from "@/lib/calendar-export";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import {
-  Activity,
+
   CalendarDays,
-  ChevronDown,
+
   ChevronLeft,
   ChevronRight,
   Download,
 } from "lucide-react";
 import { localDate, type Entry, type List } from "@/lib/model";
 import { writtenDay } from "@/lib/daily";
-import { CalendarActivity } from "@/components/calendar-activity";
+import { CheckIn, GoogleDay } from "./calendar-extras";
 type State = { day: string; mode: string; week: boolean; deleted: boolean };
 export function DayCalendar({
-  network,
+  save,
   state,
   change,
   addNote,
@@ -26,12 +26,12 @@ export function DayCalendar({
   renderEntry,
   onOpenNote,
   onImport,
-  onAdd,
+
   onVisibleEntries,
 }: {
   state: State;
   change: (s: State) => void;
-  network: (from: string, to: string) => void;
+  save: (entry: Entry) => Promise<Entry>;
   addNote: (day: string, id: string) => void;
   entries: Entry[];
   lists: List[];
@@ -40,15 +40,13 @@ export function DayCalendar({
   renderEntry: (n: Entry) => React.ReactNode;
   onOpenNote: (entry: Entry) => void;
   onImport: () => void;
-  onAdd: (day: string) => void;
+
   onVisibleEntries: (ids: string[]) => void;
 }) {
   const { day, mode, week, deleted: includeDeleted } = state;
   const month = new Date(day + "T12:00:00");
   const setDay = (day: string) => change({ ...state, day });
   const setMode = (mode: string) => change({ ...state, mode });
-  const [activityOpen, setActivityOpen] = useState(false),
-    activityId = useId();
   const calendarFile = useMemo(() => exportCalendar(entries), [entries]);
   function shiftMonth(offset: number) {
     const d = new Date(month);
@@ -108,8 +106,6 @@ export function DayCalendar({
         n.completionDates?.includes(day)),
   );
   const done = habits.filter((n) => n.completionDates?.includes(day));
-  const start = new Date(month.getFullYear(), month.getMonth(), 1),
-    end = new Date(month.getFullYear(), month.getMonth() + 1, 0);
   function shift(offset: number) {
     if (!week) return shiftMonth(offset);
     const d = new Date(month);
@@ -130,16 +126,6 @@ export function DayCalendar({
         >
           <ChevronLeft size={19} />
         </button>
-        <label>
-          Selected day
-          <input
-            type="date"
-            value={day}
-            onChange={(e) => {
-              if (e.target.value) setDay(e.target.value);
-            }}
-          />
-        </label>
         <button
           className="iconbutton"
           aria-label={week ? "Next week" : "Next month"}
@@ -147,19 +133,6 @@ export function DayCalendar({
         >
           <ChevronRight size={19} />
         </button>
-        <button className="textbutton" onClick={() => setDay(today)}>
-          Today
-        </button>
-        {["Month", "Week"].map((v, i) => (
-          <button
-            className="secondary"
-            key={v}
-            aria-pressed={week === !!i}
-            onClick={() => change({ ...state, week: !!i })}
-          >
-            {v}
-          </button>
-        ))}
         <label>
           Show
           <select value={mode} onChange={(e) => setMode(e.target.value)}>
@@ -180,16 +153,6 @@ export function DayCalendar({
             ))}
           </select>
         </label>
-        {mode !== "deleted" && (
-          <label>
-            <input
-              type="checkbox"
-              checked={includeDeleted}
-              onChange={(e) => change({ ...state, deleted: e.target.checked })}
-            />
-            Include deleted notes
-          </label>
-        )}
       </div>
       <h2>
         {month.toLocaleDateString(undefined, {
@@ -258,32 +221,9 @@ export function DayCalendar({
           })}{" "}
           · {notes.length}
         </h2>
-        <button className="textbutton" onClick={() => onAdd(day)}>
-          Add task
-        </button>
       </div>
-      <div className="memory-bar">
-        <button className="secondary" onClick={() => addNote(day, "inbox")}>
-          Add note
-        </button>
-        <button className="secondary" onClick={() => addNote(day, "diary")}>
-          Add diary entry
-        </button>
-        <button className="textbutton" onClick={() => network(day, day)}>
-          Memories written this day ↗
-        </button>
-        <button
-          className="textbutton"
-          onClick={() =>
-            network(
-              localDate(week ? days[0] : start),
-              localDate(week ? days[6] : end),
-            )
-          }
-        >
-          Memories this {week ? "week" : "month"} ↗
-        </button>
-      </div>
+      <GoogleDay day={day}/>
+      <CheckIn key={day} day={day} entries={entries} save={save}/>
       {mode === "overview" && habits.length > 0 && (
         <details className="day-habits">
           <summary>
@@ -325,9 +265,23 @@ export function DayCalendar({
           or Imported that day for their available dates.
         </p>
       )}
-      <div className="data-buttons">
+      <div className="calendar-write">
+        <button className="primary" onClick={() => addNote(day,"inbox")}>Add note</button>
+        <button className="secondary" onClick={() => addNote(day,"diary")}>Add diary entry</button>
+      </div>
+        {mode !== "deleted" && (
+          <label>
+            <input
+              type="checkbox"
+              checked={includeDeleted}
+              onChange={(e) => change({ ...state, deleted: e.target.checked })}
+            />
+            Include deleted notes
+          </label>
+        )}
+      <div className="calendar-files">
         <button className="secondary" onClick={onImport}>
-          Import Apple Calendar (.ics)
+          Import calendar (.ics)
         </button>
         <button
           className="secondary"
@@ -338,35 +292,8 @@ export function DayCalendar({
           onClick={downloadCalendar}
         >
           <Download size={15} />
-          Export scheduled tasks (.ics)
+          Export tasks (.ics)
         </button>
-      </div>
-      <div className="calendar-activity-disclosure">
-        <button
-          type="button"
-          className="activity-toggle"
-          aria-expanded={activityOpen}
-          aria-controls={activityId}
-          onClick={() => setActivityOpen((open) => !open)}
-        >
-          <Activity size={20} />
-          <span>
-            Note activity<small>Dot map and daily timeline</small>
-          </span>
-          <ChevronDown size={18} />
-        </button>
-        <div id={activityId} hidden={!activityOpen}>
-          {activityOpen && (
-            <CalendarActivity
-              month={month}
-              selectedDay={day}
-              entries={available}
-              lists={lists}
-              onOpen={onOpenNote}
-              onMonthChange={shiftMonth}
-            />
-          )}
-        </div>
       </div>
     </section>
   );

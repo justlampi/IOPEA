@@ -820,8 +820,8 @@ html[data-list-fill=outline] .workspace :is(.note-row,.list-preview) { backgroun
 .writing-stage .capture-hint {display:none}
 .writing-stage .capture-heading {min-height:38px}
 .writing-stage .capture-bottom {min-height:49px}
-.writing-stage[data-page] .capture-heading,
-.writing-stage[data-page] .capture:not(:focus-within) .capture-bottom {visibility:hidden}
+
+
 .workspace.view-all .writing-stage[data-page] .capture {
  background:transparent!important;box-shadow:none!important;border-color:transparent!important;backdrop-filter:none;
  max-height:calc(100svh - var(--iopea-bar-height,66px) - var(--keyboard,0px) - 46px)
@@ -846,8 +846,8 @@ html[data-writing] :is(.view-all .topbar,.phone-navigation,[data-slot=sidebar-co
 @media(prefers-reduced-motion:no-preference){
  .writing-stage .capture {transition:background-color .2s,border-color .2s,box-shadow .2s}
  .writing-stage :is(.capture-heading,.capture-bottom) {transition:opacity .2s}
- .writing-stage[data-page] .capture:not(:focus-within,:has(.capture-options)) .capture-bottom {opacity:0}
- .writing-stage[data-compact] .capture {animation:writing-settle .38s cubic-bezier(.22,1,.36,1)}
+
+
 }
 @keyframes writing-settle {0%{scale:1}32%{scale:1.008 .964}65%{scale:.998 1.012}100%{scale:1}}
 
@@ -978,3 +978,137 @@ body .note-options .separated[role=menuitem] {border-top:1px solid var(--border)
 .sorting-pagination button:disabled {opacity:.45}
 .sorting-card-text {touch-action:pan-y}
 .sorting-dialog .sorting-card-text {max-height:28dvh;overflow:auto;overscroll-behavior:contain}
+
+/* The same draft moves from the writing page to the dashboard. */
+.workspace.view-all .writing-stage {
+ --travel:calc(100svh - var(--iopea-bar-height,66px));
+ height:auto;padding-top:max(240px,calc(100svh - var(--iopea-bar-height,66px)));
+ padding-bottom:204px;isolation:isolate
+}
+.workspace.view-all .writing-stage .capture {
+ position:absolute;left:0;width:100%;z-index:2;
+ top:calc(8px + var(--progress,0) * (var(--travel) + var(--board-height,350px)));
+ height:calc(188px + var(--remaining));overflow:visible;
+}
+.writing-stage .widget-slot {
+ position:relative;opacity:var(--progress,0);
+ translate:0 calc((var(--progress,0) - 1) * (var(--travel) + var(--board-height,350px)));
+ padding:8px 0 4px
+}
+.writing-stage[data-page] .widget-slot {pointer-events:none}
+.writing-stage .capture-heading {display:flex;justify-content:space-between;align-items:center}
+.writing-stage .capture-heading .capture-title {display:flex;align-items:center;font-size:16px;gap:7px}
+.writing-stage[data-page] .capture-heading :is(.capture-title svg,button:first-child) {display:none}
+.writing-stage .reveal-notes {bottom:auto;top:calc(var(--travel) - 48px);z-index:3}
+.capture-bottom {display:flex;align-items:center;justify-content:flex-end}
+.capture-destination {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted-foreground)}
+.capture .capture-submit {position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
+.capture .capture-options .topic-grid,.note-filing-dialog .topic-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.capture-options .topic-grid .topic-tile,.note-filing-dialog .topic-grid .topic-tile {min-height:48px;min-width:0;overflow-wrap:anywhere;padding:5px;font-size:11px;gap:4px}
+.capture-options .entry-fields details label {display:grid;gap:6px;margin-block:10px}
+.capture-options summary,.day-check summary {padding-block:12px;cursor:pointer}
+.list-search {display:flex;align-items:center;gap:8px;background:var(--muted);padding:10px;border-radius:12px}
+.list-search input {width:100%;min-width:0;background:transparent;font-size:16px}
+.note-filing-dialog .topic-grid:empty:after {content:"No matching lists";grid-column:1/-1}
+.day-board {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:620px;margin:auto}
+.day-board>:is(button,section),.day-picks section,.day-check {
+ background:var(--card);border:1px solid var(--border);border-radius:20px;padding:clamp(10px,3vw,18px);
+ box-shadow:0 3px 12px #17233908;text-align:left;overflow:hidden
+}
+.day-board .clock-tile,.day-board .weather {display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(150px,43vw,200px);font-size:14px}
+.day-board strong {font-variant-numeric:tabular-nums;font-weight:550;font-size:clamp(26px,7vw,42px);letter-spacing:-.05em}
+.day-board .weather {color:#143452;background:linear-gradient(145deg,#8aceff,#e6f5ff);gap:3px}
+.weather[data-sky=sun] {background:linear-gradient(140deg,#ffe4a1,#a8d7fd)}
+.weather[data-sky=rain],.weather[data-sky=wind]{background:linear-gradient(145deg,#435874,#7296af);color:white}
+.weather[data-sky=snow]{background:linear-gradient(145deg,#c6deef,#fff)}
+.weather button {min-height:44px;text-align:left}
+.weather a {font-size:11px;text-decoration:underline}
+.mini-month>span {display:grid;grid-template-columns:repeat(7,1fr);margin-top:8px;text-align:center;font-size:11px;line-height:1.75;font-variant-numeric:tabular-nums}
+.mini-month i {font-style:normal}
+.mini-month [aria-current] {background:var(--primary);color:var(--primary-foreground);border-radius:20px}
+.day-picks {display:grid;gap:6px;min-width:0}
+.day-picks section {display:flex;align-items:center;padding:7px 10px;border-radius:14px;min-width:0}
+.day-picks section button:first-child {text-align:left;display:grid;min-width:0;flex:1;min-height:44px;align-content:center;font-size:13px}
+.day-picks span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.day-picks small {font-weight:600;color:var(--primary)}
+.focus-board .day-picks section {display:grid;gap:14px;padding:18px;margin-bottom:10px}
+.focus-board .day-picks span {white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;margin-top:8px;max-height:28dvh;overflow:auto}
+.workspace .pageheading {display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:8px 0 12px}
+.pageheading>div:first-child {flex:1;min-width:0}
+.workspace:not(.view-all) .pageheading h1 {font-size:clamp(22px,6vw,32px);overflow-wrap:anywhere}
+.pageheading .workspace-tools {margin:0;width:auto}
+.pageheading .folder-menu {position:relative;flex:none;margin:0}
+.pageheading .folder-menu>div {position:absolute;right:0;z-index:12;top:100%;width:210px;padding:10px;border-radius:16px;background:var(--card);box-shadow:0 8px 36px #0002}
+.pageheading .folder-menu>div button {width:100%;min-height:44px}
+.folder-toolbar:empty,.linked-lists:empty,.folder-workspace:has(>.folder-toolbar:only-child:empty) {display:none}
+.workspace:not(.view-all) .recentheading {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+.workspace:not(.view-all) .note-view-controls {width:auto;align-items:center}
+.workspace:not(.view-all) .note-heading {display:flex;align-items:center;flex-wrap:wrap}
+.workspace:not(.view-all) .note-heading h2 {margin:0}
+.sorting-dialog[data-slot=dialog-content] {width:min(720px,98vw);max-width:98vw;padding:12px;gap:7px}
+.sorting-dialog .sort-review-row {padding:0}
+.sorting-dialog .sorting-card-text {max-height:16dvh}
+.sorting-dialog fieldset {margin-top:6px}
+.sorting-dialog .filing-grid {grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:4px}
+.sorting-dialog .filing-grid .topic-tile {min-width:0;min-height:clamp(34px,5.4dvh,50px);padding:3px;display:block;overflow-wrap:anywhere;text-align:center;background:color-mix(in srgb,var(--topic-color) 20%,var(--card))}
+.sorting-dialog .topic-tile[aria-pressed=true] {outline:2px solid var(--primary);outline-offset:-2px;font-weight:bold}
+.sorting-dialog .topic-tile i {display:none}
+.sorting-dialog .sorting-actions {margin:0;gap:5px}
+.note-body {touch-action:manipulation}
+.autosave-editor.compact-editor[data-slot=dialog-content]:not(:has(.editor-detail-panel)) {height:auto;max-height:min(85dvh,calc(var(--editor-viewport-height,100dvh) - 24px))}
+.autosave-editor .editor-scroll {flex:0 1 auto;overflow:auto}
+.autosave-editor .editor-content.single-note-text {flex:none;min-height:70px;overflow:hidden}
+.calendar-write,.calendar-files {display:grid;gap:8px;margin:12px 0}
+.calendar-files {grid-template-columns:repeat(2,minmax(0,1fr))}
+.calendar-files button {min-width:0;white-space:normal;font-size:12px}
+.calendar-write button {width:100%;min-height:48px}
+.day-check {margin:12px 0;padding:4px 12px}
+.day-check>div {display:grid;grid-template-columns:1fr repeat(5,minmax(30px,44px));align-items:center;font-size:13px}
+.day-check button {min-height:44px;border-radius:14px}
+.day-check [aria-pressed=true] {background:var(--primary);color:var(--primary-foreground)}
+@media(prefers-reduced-motion:no-preference){
+ .autosave-editor[data-state=open],.sorting-dialog[data-state=open],.note-filing-dialog[data-state=open] {animation:open-note 260ms var(--ease-out)}
+ .sorting-dialog .sorting-notes {animation:open-note 180ms var(--ease-out)}
+}
+@keyframes open-note {from{opacity:0;scale:.93}to{opacity:1;scale:1}}
+
+
+.topic-strip {
+ --left-edge:0px;--right-edge:0px;
+ mask-image:linear-gradient(to right,transparent,#000 var(--left-edge),#000 calc(100% - var(--right-edge)),transparent)
+}
+.topic-strip[data-before] {--left-edge:24px}
+.topic-strip[data-after] {--right-edge:24px}
+.sorting-dialog[data-slot=dialog-content]>[data-slot=dialog-close] {position:absolute;top:8px;right:8px}
+.sorting-heading {padding-right:34px}
+.sorting-heading [data-slot=dialog-description] {font-size:12px;line-height:1.35;margin:3px 0}
+.sorting-heading .suggestion-toggle {min-height:34px;padding:4px 8px;font-size:12px}
+.sorting-dialog .sorting-actions button {font-size:11px;padding:5px}
+@media(max-height:700px){
+ .sorting-dialog[data-slot=dialog-content] {padding:8px;gap:4px}
+ .sorting-dialog .sorting-card-text {max-height:9dvh}
+ .sorting-dialog .sorting-actions {flex-wrap:nowrap}
+ .sorting-dialog .sorting-actions>* {min-width:0;white-space:normal}
+ .sorting-dialog .filing-grid .topic-tile {font-size:10px;line-height:1.15;min-height:34px}
+}
+.writing-stage .capture-options .entry-fields textarea.field {height:80px;flex:auto}
+.writing-stage[data-compact] .capture .capture-options {inset:auto 10px 100% auto;max-height:45dvh}
+.day-picks button:disabled {opacity:.85}
+
+.writing-stage .capture .capture-options {width:min(480px,calc(100% - 6px));right:3px;padding:8px}
+.capture-options .topic-tile small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capture-options .topic-tile>span {max-width:100%}
+.capture-options .topic-grid .topic-tile {min-height:44px;padding:4px;line-height:1.2}
+.capture-options .topic-tile i {height:4px}
+@media(max-width:360px) {
+ .writing-stage .capture .capture-title {font-size:14px}
+ .writing-stage .capture-title svg {display:none}
+}
+
+.workspace:not(.view-all) .main-inner>.capture:not(.capture-expanded) {padding:10px 14px;margin:10px 0 16px}
+.workspace:not(.view-all) .capture-hint {display:none}
+.workspace:not(.view-all) .capture:not(.capture-expanded)>textarea {height:84px;min-height:84px;margin:4px 0;resize:none;padding-block:6px}
+.workspace:not(.view-all) .capture:not(.capture-expanded) .capture-bottom {padding-top:6px}
+.workspace:not(.view-all) .sectionheading.recentheading {margin:12px 0 10px;padding-bottom:8px}
+.workspace .pageheading .compact-control,.workspace .recentheading .sort-picker>button {min-height:40px}
+.workspace .pageheading .folder-menu summary {display:grid;place-items:center;min-width:40px}

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { QuickCapture } from "./quick-capture";
-export function HomeWriting(props: ComponentProps<typeof QuickCapture>) {
+export function HomeWriting({widgets,...props}: ComponentProps<typeof QuickCapture> & {widgets:React.ReactNode}) {
   const stage = useRef<HTMLDivElement>(null);
   const jump = useRef<(expand: boolean) => void>(() => {});
   useLayoutEffect(() => {
@@ -21,17 +21,20 @@ export function HomeWriting(props: ComponentProps<typeof QuickCapture>) {
       const y = Math.max(0, window.scrollY);
 
       const progress = Math.min(1, y / limit);
-      node.style.setProperty("--remaining", limit * (1 - progress) + "px");
+      node.style.setProperty("--remaining", (limit - 192) * (1 - progress) + "px");
       node.style.setProperty("--open", String(1 - progress));
       root.style.setProperty("--chrome", String(Math.min(1, progress * 3)));
       root.toggleAttribute("data-writing", progress < 0.04);
       node.toggleAttribute("data-page", progress < 0.5);
+      node.style.setProperty("--progress",String(progress));
       node.toggleAttribute("data-compact", progress >= 0.998);
     }
     function measure() {
       const box = node.getBoundingClientRect();
-      if (!node.querySelector(".capture-options")) {
-        limit = Math.max(1, box.height - 186);
+      {
+        const widgets=node.querySelector<HTMLElement>(".widget-slot")!;
+        limit = Math.max(1,widgets.offsetTop);
+        node.style.setProperty("--board-height",widgets.offsetHeight+"px");
         node.style.setProperty("--travel", limit + "px");
       }
       node.style.setProperty(
@@ -79,7 +82,7 @@ export function HomeWriting(props: ComponentProps<typeof QuickCapture>) {
       const y = window.scrollY;
       direction = Math.sign(y - last) || direction;
       last = y;
-      if (y <= limit || !node.hasAttribute("data-compact")) paint();
+      paint();
       clearTimeout(timer);
       if (frame || touching || motion.matches || y <= 2 || y >= limit - 2)
         return;
@@ -90,8 +93,9 @@ export function HomeWriting(props: ComponentProps<typeof QuickCapture>) {
           (input.matches(":focus") && input.scrollHeight > input.clientHeight)
         )
           return;
-        settle(direction < 0 ? y < limit - 42 : y < 42);
-      }, 125);
+        if(y<60&&direction<0)settle(true);
+        else if(y>limit-90&&direction>0)settle(false);
+      }, 200);
     }
     function start() {
       touching = true;
@@ -119,6 +123,7 @@ export function HomeWriting(props: ComponentProps<typeof QuickCapture>) {
     }
     const resize = new ResizeObserver(measure);
     resize.observe(node);
+    resize.observe(node.querySelector(".widget-slot")!);
     measure();
     window.addEventListener("scroll", scroll);
     window.addEventListener("wheel", cancel, { passive: true });
@@ -147,6 +152,7 @@ export function HomeWriting(props: ComponentProps<typeof QuickCapture>) {
   }, []);
   return (
     <div ref={stage} className="writing-stage">
+      <div className="widget-slot">{widgets}</div>
       <QuickCapture {...props} onExpand={() => jump.current(true)} />
       <button
         className="reveal-notes"

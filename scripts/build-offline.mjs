@@ -16,7 +16,12 @@ self.addEventListener('message',event=>{
 });
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
- // App use never falls through to the network, even when connected.
+ // Only user-initiated weather and calendar requests bypass the offline cache.
+ if(event.request.method==='GET'&&(
+  (url.origin==='https://api.open-meteo.com'&&url.pathname==='/v1/forecast')||
+  (url.origin==='https://accounts.google.com'&&url.pathname.startsWith('/gsi/'))||
+  (url.origin==='https://www.googleapis.com'&&url.pathname==='/calendar/v3/calendars/primary/events')
+ ))return;
  event.respondWith((async()=>{
   if(event.request.method!=='GET'||url.origin!==self.location.origin)return new Response('Offline app: network request blocked',{status:503});
   const cache=await caches.open(CACHE);
@@ -25,4 +30,4 @@ self.addEventListener('fetch',event=>{
  })());
 });
 `);
-console.log('Offline shell prepared: local-only requests, complete app + OCR cache, user-applied updates.');
+console.log('Offline shell prepared: local notes, complete app + OCR cache, user-applied updates.');
