@@ -67,14 +67,14 @@ export function SkyClock({calendar}:{calendar:()=>void}) {
   },[]);
   const minutes=now.getMinutes()+now.getSeconds()/60;
   const hour=now.getHours()+minutes/60;
-  const time=now.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const time=now.toLocaleTimeString("ar-EG-u-nu-arab",{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
   const night=Math.min(1,Math.max(0,(6.5-hour)/1.5,(hour-19.5)/2));
   return <button className="clock-tile" onClick={calendar} style={{background:skyAt(hour)}}
     aria-label={time+" · Open calendar"} title="Gold tracks the day. Aqua tracks the hour.">
     <svg className="sky-stars" aria-hidden="true" viewBox="0 0 180 140" preserveAspectRatio="none" style={{opacity:night}}>
       <g fill="white">{stars}<path d="M149 11l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM24 64l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>
     </svg>
-    <strong>{time}</strong>
+    <strong dir="ltr">{time}</strong>
     <svg className="clock-waves" aria-hidden="true" viewBox="0 0 180 70" preserveAspectRatio="none">
       <Trace curve={dayWave} progress={hour/24} color="#ffe391"/>
       <Trace curve={minuteWave} progress={minutes/60} color="#8dfff5"/>
