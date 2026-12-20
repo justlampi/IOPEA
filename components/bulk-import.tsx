@@ -10,7 +10,7 @@ import {listPath,DELETED_DESTINATION} from "@/lib/list-tree";
 import {reviewChanges,reviewDestinations,oldestFirst} from "@/lib/collection-tools";
 import {inferList as suggestReviewList} from "@/lib/bulk-import";
 import {noteText} from "@/lib/note-features";
-import {Upload,ArrowRight,X,Trash2} from "lucide-react";
+import {Upload,ArrowRight,X} from "lucide-react";
 export function BulkImport({open,onOpenChange,existing,lists,onImport}:{open:boolean;onOpenChange:(v:boolean)=>void;existing:Entry[];lists:List[];onImport:(entries:Entry[],lists:List[],options?:BackupImportOptions)=>Promise<number>}){
  const [text,setText]=useState(""),[destination,setDestination]=useState("auto"),[split,setSplit]=useState("auto"),[year,setYear]=useState(""),[rows,setRows]=useState<ImportRow[]>([]),[custom,setCustom]=useState<List[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false),[moveTo,setMoveTo]=useState("diary");
  const options=[...lists,...custom.filter(l=>!lists.some(x=>x.id===l.id))],count=rows.filter(r=>r.included).length;
@@ -88,9 +88,12 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
  return <Dialog open onOpenChange={v=>{if(!v&&!busy)onClose()}}>
   <DialogContent className="app-dialog bulk-dialog sorting-dialog">
    <div className="sorting-heading">
-    <DialogTitle>Sort {name}</DialogTitle>
-    <DialogDescription>Newest first. Tap a list to file and continue. Hold a list to choose several.</DialogDescription>
-    {!parentId&&<button className="secondary suggestion-toggle" aria-pressed={suggestions} disabled={busy} onClick={()=>onSuggestionsChange(!suggestions)}>Automatic suggestions: {suggestions?'on':'off'}</button>}
+    <div className="review-title"><DialogTitle>Sort {name}</DialogTitle>
+     <span ref={position} tabIndex={-1} role="status">{index<queue.length?`${index+1}/${queue.length} ${queue.length===1?"note":"notes"}`:"End of review"}</span>
+    </div>
+    <div className="review-help"><DialogDescription>Tap to file · Hold for several</DialogDescription>
+     {!parentId&&<button className="suggestion-toggle" aria-label="Automatic suggestions" aria-pressed={suggestions} disabled={busy} onClick={()=>onSuggestionsChange(!suggestions)}>Auto suggestions {suggestions?'on':'off'}</button>}
+    </div>
    </div>
    <div className="sorting-notes" key={index} data-horizontal-interaction>
     {queue.slice(index,index+1).map(n=>{
@@ -118,9 +121,9 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
          onClick={()=>{if(held.current){held.current=false;return}if(multi!==n.id){select([l.id,...(parentId?[n.listId,...n.alsoIn||[]].filter(id=>id!==parentId&&id!==l.id):[])]);step(1);return}const ids=selected.includes(l.id)?selected.filter(id=>id!==l.id):[...selected,l.id];if(ids.length)select(ids)}}><i/>{destinations.some(other=>other.id!==l.id&&other.name===l.name)?listPath(l,lists):l.name}</button>
        })}</div>
        <div className="sorting-actions">
-        <button className="secondary danger" aria-pressed={destination===DELETED_DESTINATION} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setFinished(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:DELETED_DESTINATION}));step(1)}}><Trash2 size={14}/>Deleted</button>
-        <label className="sorting-finished"><input type="checkbox" checked={destination!==DELETED_DESTINATION&&(finished[n.id]??n.completed)} onChange={e=>{const checked=e.target.checked;setFinished(old=>({...old,[n.id]:checked}));if(checked&&destination===DELETED_DESTINATION)setChoices(old=>({...old,[n.id]:n.listId}))}}/>Completed</label>
-        <button className="secondary" aria-pressed={choices[n.id]===n.listId} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:n.listId}));step(1)}}>Keep here / sort later</button>
+        <button className="secondary danger" aria-pressed={destination===DELETED_DESTINATION} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setFinished(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:DELETED_DESTINATION}));step(1)}}>Delete</button>
+        <label className="secondary sorting-finished"><input type="checkbox" checked={destination!==DELETED_DESTINATION&&(finished[n.id]??n.completed)} onChange={e=>{const checked=e.target.checked;setFinished(old=>({...old,[n.id]:checked}));if(checked&&destination===DELETED_DESTINATION)setChoices(old=>({...old,[n.id]:n.listId}))}}/>Completed</label>
+        <button className="secondary" aria-pressed={choices[n.id]===n.listId} onClick={()=>{setMembers(old=>{const next={...old};delete next[n.id];return next});setMulti("");setChoices(old=>({...old,[n.id]:n.listId}));step(1)}}>Keep here</button>
        </div>
       </fieldset>
       {destination===DELETED_DESTINATION&&<small>Will move to Recently deleted when you apply. Choose another destination to undo.</small>}
@@ -129,7 +132,6 @@ export function SortReview({entries,lists,onClose,onSave,suggestions,onSuggestio
    </div>
    <nav className="sorting-pagination" aria-label="Review notes">
     <button className="secondary" disabled={busy||index===0} onClick={()=>step(-1)}>Previous</button>
-    <span ref={position} tabIndex={-1} role="status">{index<queue.length?`${index+1} of ${queue.length}`:'End of review'}</span>
     <button className="secondary" disabled={busy||index===queue.length} onClick={()=>step(1)}>Next</button>
    </nav>
    {error&&<p className="error-banner" role="alert">{error}</p>}
