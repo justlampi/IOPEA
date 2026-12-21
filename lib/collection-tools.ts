@@ -12,7 +12,7 @@ export function listAsText(entries:Entry[],listId:string){
  return entries.filter(n=>!n.deletedAt&&(n.listId===listId||n.alsoIn?.includes(listId))).map(noteText).join('\n\n\n');
 }
 
-export function reviewDestinations(lists:List[],parentId?:string){return lists.filter(l=>!l.deletedAt).filter(l=>parentId?l.id===parentId||l.parentId===parentId:!l.parentId&&!l.folder)}
+export function reviewDestinations(lists:List[],parentId?:string){return lists.filter(l=>!l.deletedAt).filter(l=>l.id==="daily-agenda"||(parentId?l.id===parentId||l.parentId===parentId:!l.parentId&&!l.folder))}
 export function reviewChanges(entries:Entry[],choices:Record<string,string>,suggestions:boolean,infer:(text:string)=>string,lists:List[],parentId?:string,finished:Record<string,boolean>={}){
  const allowed=new Set(reviewDestinations(lists,parentId).map(l=>l.id));allowed.add(DELETED_DESTINATION);
  return entries.flatMap(n=>{

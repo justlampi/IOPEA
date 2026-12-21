@@ -35,7 +35,7 @@ export function useDayIndicators(entries:Entry[],today:string){
    const {mood,notes,diary,tasks}=days.get(date)??empty;
    const color=(ratio:number)=>date>today?"transparent":
     ["#e64a55","#ef8051","#d7a12d","#80b446","#109960"][Math.round(ratio*4)];
-   const style={"--mood":mood===undefined?"#a17aef":color((mood-1)/4),"--notes":color(notes/maxNotes),
+   const style={"--mood":date>today?"transparent":mood===undefined?"#a17aef":color((mood-1)/4),"--notes":color(notes/maxNotes),
      "--diary":color(Number(diary)),"--tasks":color(tasks/maxTasks)} as CSSProperties;
    const label=date>today?date:`${date}, happiness ${mood?mood+"/5":"unrated"}, ${notes} notes, ${diary?"diary entry":"no diary entry"}, ${tasks} daily tasks done`;
    return {style,label};

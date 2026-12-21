@@ -67,7 +67,7 @@ function Weather(){
    setForecast(undefined);
    try{localStorage.setItem("iopea-weather-city",next)}catch{toast.error("Location saved for this visit only")}
   }}><option>Munich</option><option value="Jestetten">Jestetten</option></select></label>
-  {current&&<strong>{degree(current.temperature_2m)}C</strong>}</div>
+  {current&&<div className="weather-temps"><strong>{degree(current.temperature_2m)}C</strong><div className="weather-feels"><small>Feels like</small><b>{degree(current.apparent_temperature)}C</b></div></div>}</div>
    <WeatherRadar key={city} latitude={latitude} longitude={longitude}/>
   </div>
   {forecast&&current&&<>
@@ -76,20 +76,20 @@ function Weather(){
     const now=i===period;
     const weather=now?{sky,Icon}:conditions(forecast.hourly.weather_code[slot],!!forecast.hourly.is_day[slot]);
     return <span key={label} aria-current={now?"time":undefined}>
-     {now?"Now":label}
+     <small>{now?"Now":label}</small>
      <weather.Icon size={19} aria-label={weather.sky}/>
      <b>{degree(now?current.temperature_2m:forecast.hourly.temperature_2m[slot])}</b>
     </span>
    })}</div>
-   <div className="weather-summary"><div className="forecast-days">
-    {forecast.daily.time.slice(1).map((date,i)=>{
+   <div className="forecast-days">
+    {forecast.daily.time.slice(1,4).map((date,i)=>{
      const next=i===0?tomorrow:conditions(forecast.daily.weather_code[i+1],true);
      const label=i===0?"Tomorrow":new Date(date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"});
-     return <div key={date} className="forecast-next">{label}<next.Icon size={17} aria-label={next.sky}/>
+     return <div key={date} className="forecast-next"><small>{label}</small><next.Icon size={17} aria-label={next.sky}/>
       <b>{degree(forecast.daily.temperature_2m_min[i+1])} / {degree(forecast.daily.temperature_2m_max[i+1])}</b>
      </div>;
     })}
-   </div><div className="weather-feels"><small>Feels like</small><b>{degree(current.apparent_temperature)}C</b></div></div>
+   </div>
   </>}
   {status&&<small role="status">{status}</small>}
   <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>

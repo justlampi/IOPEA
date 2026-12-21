@@ -18,8 +18,9 @@ self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
  // Only user-initiated weather and calendar requests bypass the offline cache.
  if(event.request.method==='GET'&&(
+  (url.origin==='https://maps.dwd.de'&&url.pathname==='/geoserver/dwd/wms')||
   (url.origin==='https://api.rainviewer.com'&&url.pathname==='/public/weather-maps.json')||
-  (url.origin==='https://tile.openstreetmap.org'&&/^\\/10\\/\\d+\\/\\d+\\.png$/.test(url.pathname))||
+  (url.origin==='https://tile.openstreetmap.org'&&/^\\/(?:8|9|10)\\/\\d+\\/\\d+\\.png$/.test(url.pathname))||
   (url.origin==='https://tilecache.rainviewer.com'&&url.pathname.startsWith('/v2/radar/'))||
   (url.origin==='https://api.open-meteo.com'&&url.pathname==='/v1/forecast')||
   (url.origin==='https://accounts.google.com'&&url.pathname.startsWith('/gsi/'))||

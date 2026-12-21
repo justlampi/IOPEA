@@ -1,7 +1,7 @@
 import {firstQuote} from '@/lib/colorways';
 import {localDate} from "@/lib/model";
 import {markedList,type Marker} from "@/lib/markers";
-import {memo,useEffect,useRef,useState} from 'react';
+import {memo,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Maximize2,Minimize2,MoreHorizontal,Sparkles,LoaderCircle,ArrowUp} from 'lucide-react';
 import {freshEntry,suggestList,suggestedDate,type Entry,type List} from '@/lib/model';
 import {listDefaults} from '@/lib/organization';
@@ -27,6 +27,20 @@ export const QuickCapture=memo(function QuickCapture({widget,onExpand,quotes,mar
  const entryLabel=isDiary?'Diary entry':isShortTerm?'New to-do':undefined;
  const placeholder=isDiary?'Write about your day…':isShortTerm?'What needs doing?':pool[Math.floor(seed*pool.length)]||firstQuote;
  const inputRef=useRef<HTMLTextAreaElement>(null),quickId=useRef<string|null>(null),textRef=useRef(quick);textRef.current=quick;
+ useLayoutEffect(()=>{
+  const input=inputRef.current;
+  if(!widget||!input||captureExpanded)return;
+  function fit(){
+   if(!input)return;
+   input.style.height="0px";
+   const css=getComputedStyle(input);
+   const max=6*parseFloat(css.lineHeight)+parseFloat(css.paddingTop)+parseFloat(css.paddingBottom);
+   input.style.height=Math.ceil(Math.min(input.scrollHeight,max))+"px";
+  }
+  fit();
+  window.addEventListener("resize",fit);
+  return ()=>{window.removeEventListener("resize",fit);input.style.removeProperty("height")};
+ },[widget,quick,captureExpanded,captureOptions]);
  useEffect(()=>{setQuickList(initialList);setQuickFields({});setQuickDue('')},[initialList]);
  useEffect(()=>{const before=(e:BeforeUnloadEvent)=>{if(textRef.current.trim()){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before)},[]);
  const suggested=autoSort?suggestList(quick):"inbox";

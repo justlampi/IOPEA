@@ -43,5 +43,5 @@ export function orderedCollections(lists:List[],entries:Entry[],order:string[]=[
 export const DELETED_DESTINATION='__iopea_deleted__';
 
 export function filingChoices(lists:List[],currentId?:string){
- return lists.filter(list=>!list.deletedAt&&((!list.parentId&&!list.folder)||list.id===currentId||(currentId&&list.parentId===currentId)));
+ return lists.filter(list=>!list.deletedAt&&(list.id==="daily-agenda"||(!list.parentId&&!list.folder)||list.id===currentId||(currentId&&list.parentId===currentId)));
 }
