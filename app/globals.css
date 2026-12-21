@@ -1305,7 +1305,20 @@ body .workspace.slide-frame {
 .editor-detail-panel .topic-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .editor-detail-panel .topic-grid .topic-tile {min-width:0;min-height:48px;gap:4px;padding:4px;font-size:11px;overflow-wrap:anywhere}
 .editor-detail-panel .topic-tile span {min-width:0;white-space:normal}
-.autosave-editor.compact-editor[data-slot=dialog-content]:not(:has(.editor-detail-panel)) {max-height:calc(var(--editor-viewport-height,100dvh) - 24px)}
+.autosave-editor.compact-editor[data-slot=dialog-content]:not(:has(.editor-detail-panel)) {
+ width:min(760px,100vw)!important;
+ max-width:760px!important;
+ max-height:var(--editor-viewport-height,100dvh);
+}
+.autosave-editor:not(:has(.editor-detail-panel)) .editor-scroll {padding:2px 6px}
+@media (max-width:767px) {
+ .autosave-editor.compact-editor[data-slot=dialog-content]:not(:has(.editor-detail-panel)) {
+  border-radius:0;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+ }
+}
+
 .autosave-editor .editor-scroll {overflow:hidden}
 .autosave-editor textarea.editor-content.single-note-text {
  flex:0 1 auto;
