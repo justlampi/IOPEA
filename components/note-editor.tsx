@@ -23,8 +23,10 @@ export function NoteEditor({markers,entry,lists,save,onClose,onSplit,weekStart,i
   if(!input)return;
   function fit(){
    if(!input)return;
+   const scrollTop=input.scrollTop;
    input.style.height="0px";
    input.style.height=(input.scrollHeight+8)+"px";
+   input.scrollTop=scrollTop;
   }
   fit();
   let width=input.clientWidth;
@@ -33,7 +35,7 @@ export function NoteEditor({markers,entry,lists,save,onClose,onSplit,weekStart,i
   });
   observer.observe(input);
   return ()=>observer.disconnect();
- },[draft,details]);
+ },[noteText(draft),details]);
  const [saver]=useState(()=>{
  const queue=new NoteAutosave(entry,save,(_,clean)=>{keepDraft(clean?null:queue.current);setDraft(queue.current);setStatus(clean?'Saved automatically':'Saving…')})
  return queue
