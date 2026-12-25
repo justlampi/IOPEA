@@ -1,11 +1,11 @@
 import {builtinLists,type List} from './model.ts';
 
 export const colorways:Record<string,string[]>={
- tillman:['#4925C8','#A9ED36','#696481','#896DF7','#FC599C','#33CFC2'],
- 'tillman-dark':['#B49AFF','#B8F553','#A9A3C0','#987BFF','#FF76AD','#52E3D4'],
- 'tillman-ocean':['#69C8FF','#42E0C0','#8CA7FF','#54B3F5','#E58DFF','#70E3EA'],
- 'tillman-sunset':['#FF8A76','#FFC45E','#FF729E','#E58BFF','#FF9F5C','#F96F79'],
- 'tillman-forest':['#65D99A','#B7E85B','#54CAB8','#88C36A','#E1C957','#64B9A6'],
+ tillman:['#4925C8','#70AC0C','#CF4790','#DA4D23','#0079AF','#14866E'],
+ 'tillman-dark':['#B49AFF','#B8F553','#FF7DBA','#FF834F','#52CDFF','#27D7B5'],
+ 'tillman-ocean':['#69C8FF','#42E0C0','#FF91B6','#FF925A','#B1ABFF','#B1E96A'],
+ 'tillman-sunset':['#FF8A76','#FFC45E','#CD95FF','#FF6694','#60C5FF','#66E0BC'],
+ 'tillman-forest':['#65D99A','#E3DF65','#B69EFF','#FF805A','#52CBE6','#F79AC9'],
  paper:['#3267DD','#CA3979','#108372','#A46112','#7955CB','#CA4E43'],
  mist:['#265DD2','#00989A','#6763D7','#3888AD','#9754B3','#2D8363'],
  sand:['#AF603C','#AE3658','#927529','#3E8268','#7861A2','#366B8B'],
@@ -15,10 +15,10 @@ export const firstQuote='To be like the rock that the waves keep crashing over';
 
 export const extraColorways:Record<string,string[]>={
  tillman:['#E95162','#D78625','#2588CE'],
- 'tillman-dark':['#FF8391','#F6B75F','#70BBFF'],
- 'tillman-ocean':['#58A5FF','#70E8A7','#B085FF'],
- 'tillman-sunset':['#FF6C8C','#FFD36A','#C994FF'],
- 'tillman-forest':['#72DB79','#D3E76D','#55C9D0'],
+ 'tillman-dark':['#EF94FF','#FFCF50','#7595FF'],
+ 'tillman-ocean':['#F785FF','#FFD366','#889BFF'],
+ 'tillman-sunset':['#DAEC70','#FFEA88','#9399FF'],
+ 'tillman-forest':['#E084FF','#FFB654','#7C99FF'],
  paper:['#187AA6','#637A24','#A346A4'],
  mist:['#426EBD','#497E77','#A35285'],
  sand:['#9A4F71','#6B803A','#B46B32'],
@@ -27,10 +27,9 @@ export const extraColorways:Record<string,string[]>={
 
 // Keep the familiar accents first, then spread new assignments across the hue range.
 const tillmannAccents=[
- '#D895F0','#7CDBA5','#F29D72','#90AEF8','#D5DC73','#ED91AA',
- '#65D6CA','#BD9BF4','#A2D988','#EBB17D','#87C1F2','#EE8FD1',
- '#74CAB1','#EABAD7','#A9B6F1','#E4D183','#79CEDC','#F0A0A0',
- '#ACD983','#CAA0DD','#E3A486','#99D0EF','#F0B0CC','#C5DDA0',
+ '#7CDBA5','#ED9E65','#E85E85','#92C5FF','#FF6875','#4CD775','#D380FF',
+ '#FFD9A4','#5DDDEA','#CCD871','#FFA0D0','#8CB5D3','#EBA9FE','#A8DF9C',
+ '#ECB988','#9DA8F9','#CFDA83','#FFA596','#70CEBE','#FFB8DB','#93E2FF',
 ];
 
 export function suggestedListColors(theme:string){

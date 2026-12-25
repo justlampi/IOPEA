@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "dist-local/**",
+    "ios/Web/**", // Generated copy of the web bundle and OCR distribution
     "public/ocr/**", // Generated Tesseract distribution
     "out/**",
     "build/**",

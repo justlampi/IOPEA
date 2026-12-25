@@ -33,12 +33,15 @@ export function useDayIndicators(entries:Entry[],today:string){
   }
   return (date:string)=>{
    const {mood,notes,diary,tasks}=days.get(date)??empty;
-   const color=(ratio:number)=>date>today?"transparent":
-    ["#e64a55","#ef8051","#d7a12d","#80b446","#109960"][Math.round(ratio*4)];
-   const style={"--mood":date>today?"transparent":mood===undefined?"#a17aef":color((mood-1)/4),"--notes":color(notes/maxNotes),
-     "--diary":color(Number(diary)),"--tasks":color(tasks/maxTasks)} as CSSProperties;
+   const color=(ratio:number)=>["#ee6758","#ea904b","#d8aa31","#86b942","#1ba773"][Math.round(ratio*4)];
+   const style={
+    "--mood":mood?color((mood-1)/4):"#a17aef",
+    "--notes":notes?color(notes/maxNotes):undefined,
+    "--diary":diary?"#23b79e":undefined,
+    "--tasks":tasks?color(tasks/maxTasks):undefined,
+   } as CSSProperties;
    const label=date>today?date:`${date}, happiness ${mood?mood+"/5":"unrated"}, ${notes} notes, ${diary?"diary entry":"no diary entry"}, ${tasks} daily tasks done`;
-   return {style,label};
+   return {style,label,active:date<=today&&!!(mood||notes||diary||tasks)};
   };
  },[entries,today]);
 }

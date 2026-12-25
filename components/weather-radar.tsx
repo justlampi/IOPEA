@@ -62,7 +62,7 @@ export function WeatherRadar({latitude,longitude}:{latitude:number;longitude:num
  const timestamp=frame&&new Date(frame.time*1000).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"});
  return <div className="weather-radar">
   <div className="radar-image" aria-label={munich?"Precipitation radar for Munich and Allach":"Precipitation radar for Jestetten"}>
-   {tiles.map(([x,y])=><img className="radar-map-tile" key={x+":"+y} src={`https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`} alt=""
+   {tiles.map(([x,y])=><img className="radar-map-tile" key={zoom+":"+x+":"+y} onError={event=>{event.currentTarget.hidden=true}} src={`https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`} alt=""
     style={{left:`calc(50% + ${x*256-cx}px)`,top:`calc(50% + ${y*256-cy}px)`}}/>)}
    {frames.map(item=><img className="radar-layer" key={item.path} src={`https://tilecache.rainviewer.com${item.path}/512/7/${center[0]}/${center[1]}/2/1_1.png`}
     alt="" onError={()=>setBrokenTiles(old=>new Set([...old,item.path]))} style={{width:size,height:size,visibility:item===frame?"visible":"hidden"}} />)}
@@ -70,8 +70,8 @@ export function WeatherRadar({latitude,longitude}:{latitude:number;longitude:num
     onLoad={()=>setReady(old=>[...old.slice(-11),item.path])}
     style={{width:256,height:256,visibility:item===frame?"visible":"hidden"}}/>)}
    <div className="radar-zoom">{[10,9,8].map(z=><button type="button" key={z} aria-label={`Radar range ${2**(10-z)}×`} aria-pressed={zoom===z} onClick={()=>setZoom(z)}>{2**(10-z)}×</button>)}</div>
-   {munich&&<b className="allach-marker" style={{left:`calc(50% + ${ax-cx}px)`,top:`calc(50% + ${ay-cy}px)`}}>Allach</b>}
-   {(!frame)&&<span>{loading&&!failed?"Loading radar…":"Radar unavailable"}</span>}
+   {munich&&frame&&<b className="allach-marker" style={{left:`calc(50% + ${ax-cx}px)`,top:`calc(50% + ${ay-cy}px)`}}>Allach</b>}
+   {(!frame)&&<span role="status">{loading&&!failed?"Loading radar…":"Radar unavailable. Reopen when online."}</span>}
    {frame&&<><time>{available.includes(frame)?"Fcst ":""}{timestamp}</time><button type="button" className="radar-toggle" aria-label={paused?"Play radar":"Pause radar"} onClick={()=>setPaused(value=>!value)}>
     {paused?<Play size={16}/>:<Pause size={16}/>}
    </button></>}

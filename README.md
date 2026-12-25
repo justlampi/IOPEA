@@ -16,7 +16,7 @@ Keep the same site address to keep the same storage. Export a backup before upda
 
 ## Writing and collections
 
-Ordinary note paragraphs render as plain text; a paragraph starting with `# ` renders as a heading. Blank paragraphs retain their spacing. Albums always show the artist and title as their heading. Cards place icons and menus in a header, dates and metadata below it, and text across the full width. The editor autosaves and places the caret at the end only when first opened.
+Ordinary note paragraphs render as plain text; a paragraph starting with `# ` renders as a heading. Blank paragraphs retain their spacing. Albums always show the artist and title as their heading. Cards place icons and menus in a header, dates and metadata below it, and text across the full width. Saved notes open at the first line with the keyboard dismissed. The editor fits the wrapped text up to the available screen height. Long notes scroll inside the editor with the close button and filing controls in reach. Tap the text to edit. Edits save automatically.
 
 Albums include a collapsible 2D mood/energy map with selectable dots, an album legend and overlapping-dot cycling, plus the 0–10 rating overview. Optional mood and energy scores are edited in album details. Books support Read, My inventory and Want to get. Lists can have custom layouts, colors, order and links. Tasks have date groups. University (General, ADL, SL, CI, NE, SE) and Work folders initialize once; custom lists can be added, assigned to folders or removed with their notes moved to Inbox. “Most entries first” sorts once, after which manual dragging still works. Search returns matching entries and shortcuts to matching lists. Long press opens selection and moving; selected notes can be moved together into an existing or newly created list. Calendar is accessible in the top-right corner; Kanban and AI are removed.
 
@@ -30,21 +30,25 @@ Settings shows the browser storage estimate and a note-data estimate. Nested Adv
 
 The note menu and editor’s List & dates panel include **Split into notes**. Choose sentence, line, paragraph or bullet boundaries, review/edit/select pieces and pick one destination for all. The original remains by default; optional soft-deletion keeps it recoverable. Splitting is transactional and version-checked, preserving original creation dates (including unknown dates), metadata and provenance.
 
-## Home, Focus and calendar
+## Home, Today and calendar
 
-Home saves quick text drafts on this device. Use ⋯ to choose lists and the arrow to save. Scroll to the widgets or use the down arrow. Weather uses Munich by default. Switch to Jestetten in the tile. The selection stays on this device and Open-Meteo receives the selected city coordinates. The widget below keeps its own draft and swipeable list choices. The forecast refreshes every 15 minutes while Home stays open.
+Home opens to a dated writing surface with a live word count. On desktop you can type immediately. Home saves quick text drafts on this device. Use ⋯ to choose lists and the arrow to save. Scroll to the widgets or use the down arrow. The clock uses Eastern Arabic digits. Its arc tracks the local day from midnight to midnight. The clock and month tile open the calendar at today’s date.
+
+Weather uses Munich by default. Switch to Jestetten in the tile. The selection stays on this device and Open-Meteo receives the selected city coordinates. The widget below keeps its own draft and swipeable list choices. The forecast refreshes every 15 minutes while Home stays open. The illustrated landscapes are bundled with the app. Weather readings and maps need a connection. Expand Precipitation radar for the map and playback controls. The app remembers that choice on this device.
+
+Settings → Appearance includes Tillmann in Violet, Ocean, Sunset, Forest and Light with every template, including Clean 3.8. The swatches preview the palette. Manual list colors take precedence.
 
 Tap a saved note to read it, tap the text to edit, or double-tap the preview to select it. Organize shows newest notes first. Tap a destination to advance, hold to choose several lists, then apply your changes.
 
-Focus brings together an unwritten philosophy prompt, an urgent task and an unfinished daily habit. Swipe across the tab bar to switch sections.
+Today brings overdue work, tasks due today and unscheduled priorities together. Use Next task or pick an item under Open tasks. Add task creates a Daily agenda item for today. Completion follows the source list’s rules, with Undo available immediately. Tap a habit to check or uncheck it for today. Reflect cycles through unwritten philosophy prompts and opens a dated diary entry for writing. Swipe across the tab bar to switch sections.
 
-Calendar shows notes by day. Daily check-in stores your ratings as a dated diary entry. Import calendar files or export scheduled tasks in .ics format.
+Calendar switches between a full month and the selected week. Both calendar views and the Home tile follow the saved week start. Tap Today to return to the current date. Dots on active dates represent happiness, writing, diary entries and completed daily tasks. Choose Calendar colors for the key. Daily check-in stores your ratings as a dated diary entry. Import calendar files or export scheduled tasks in .ics format.
 
 For optional read-only Google Calendar access, enable the Google Calendar API, register an OAuth web client with your HTTPS site as an authorized JavaScript origin, and set VITE_GOOGLE_CALENDAR_CLIENT_ID at build time. Connect in Calendar to show primary calendar events for the selected date. The app refreshes every minute while Calendar is open and keeps access in memory until you leave the page or disconnect.
 
 ## Words, search and appearance
 
-Focus → Word statistics counts original writing once per active entry. Most used shows raw counts. Distinctive compares the observed count to the expected count for the same total length in English or German. Rates come from the [wordfreq 3.1.1](https://github.com/rspeer/wordfreq) top 50,000 entries per language, with [attribution and license](public/frequencies/credits.txt). The reference data is included in the offline release. Words with no reference value, fewer than three occurrences or no positive excess are omitted from this second ranking. Ranking uses the positive root of Poisson deviance. The displayed multiplier is observed divided by expected, independent of the ranking score. Very short or multilingual notebooks can produce extreme ratios.
+Today → Word statistics counts original writing once per active entry. Most used shows raw counts. Distinctive compares the observed count to the expected count for the same total length in English or German. Rates come from the [wordfreq 3.1.1](https://github.com/rspeer/wordfreq) top 50,000 entries per language, with [attribution and license](public/frequencies/credits.txt). The reference data is included in the offline release. Words with no reference value, fewer than three occurrences or no positive excess are omitted from this second ranking. Ranking uses the positive root of Poisson deviance. The displayed multiplier is observed divided by expected, independent of the ranking score. Very short or multilingual notebooks can produce extreme ratios.
 
 Use the magnifying glass or Cmd/Ctrl K to search. Ask my notes extracts exact passages from active notes. Ranking with AI only runs on request when the [browser Prompt API](https://developer.chrome.com/docs/ai/prompt-api) reports an available local model. Only validated passage numbers are accepted. The app displays original text and links to the notes. It does not install a model or call an external inference endpoint. No ready model is required for offline keyword retrieval.
 

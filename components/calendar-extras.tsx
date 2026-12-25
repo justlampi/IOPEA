@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {freshEntry,localDate,type Entry} from "@/lib/model";
+import {freshEntry,type Entry} from "@/lib/model";
 import {noteText,textPatch} from "@/lib/note-features";
 
 const questions=["Happiness","Energy","Stress"];
@@ -30,7 +30,8 @@ type GoogleWindow=Window & {google?:{accounts:{oauth2:{initTokenClient:(config:{
 const clientId=import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID;
 export function GoogleDay({day}:{day:string}){
  const [token,setToken]=useState("");
- const [events,setEvents]=useState<GoogleEvent[]>([]);
+ const [result,setResult]=useState<{day:string;events:GoogleEvent[]}>();
+ const events=token&&result?.day===day?result.events:[];
  const [status,setStatus]=useState("");
  function connect(){
   const start=()=>{
@@ -49,7 +50,6 @@ export function GoogleDay({day}:{day:string}){
   document.head.appendChild(script);
  }
  useEffect(()=>{
-  setEvents([]);
   if(!token)return;
   const controller=new AbortController();
   const start=new Date(day+"T00:00:00"),end=new Date(start);
@@ -58,12 +58,13 @@ export function GoogleDay({day}:{day:string}){
    const params=new URLSearchParams({timeMin:start.toISOString(),timeMax:end.toISOString(),singleEvents:"true",orderBy:"startTime",maxResults:"2500"});
    try{
     const response=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?"+params,{headers:{Authorization:"Bearer "+token},signal:controller.signal});
-    if(response.status===401){setToken("");setStatus("Session expired. Connect again.");return}
+    if(controller.signal.aborted)return;
+    if(response.status===401){setResult(undefined);setToken("");setStatus("Session expired. Connect again.");return}
     if(!response.ok)throw Error();
     const data=await response.json() as {items:GoogleEvent[]};
     if(controller.signal.aborted)return;
-    setEvents(data.items);
-    setStatus(data.items.length?"":"No events on "+localDate(start));
+    setResult({day,events:data.items});
+    setStatus("");
    }catch{if(!controller.signal.aborted)setStatus("Calendar unavailable. Retrying in one minute.")}
   }
   void refresh();
@@ -71,7 +72,7 @@ export function GoogleDay({day}:{day:string}){
   return ()=>{clearInterval(timer);controller.abort()};
  },[token,day]);
  if(!clientId)return null;
- return <section><button className="secondary" onClick={()=>{if(token){setToken("");setStatus("")}else connect()}}>{token?"Disconnect":"Connect"} Google Calendar · read only</button>
- <small role="status">{status}</small>
+ return <section><button className="secondary" onClick={()=>{if(token){setResult(undefined);setToken("");setStatus("")}else connect()}}>{token?"Disconnect":"Connect"} Google Calendar · read only</button>
+ <small role="status">{status||(token&&result?.day!==day?"Loading events…":token&&!events.length?"No events on "+day:"")}</small>
  {events.map(event=><p key={event.id}>{event.start.dateTime?new Date(event.start.dateTime).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"}):"All day"} · {event.summary||"Busy"}</p>)}</section>
 }

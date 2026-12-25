@@ -2,7 +2,7 @@ import {useLayoutEffect,useRef,type ComponentProps,type ReactNode} from "react";
 import {ChevronDown} from "lucide-react";
 import {QuickCapture} from "./quick-capture";
 
-export function HomeWriting({widgets,...props}: ComponentProps<typeof QuickCapture> & {widgets:ReactNode}) {
+export function HomeWriting({widgets,writingDay,...props}: ComponentProps<typeof QuickCapture> & {widgets:ReactNode}) {
  const stage=useRef<HTMLDivElement>(null);
  useLayoutEffect(()=>{
   const node=stage.current!;
@@ -34,7 +34,7 @@ export function HomeWriting({widgets,...props}: ComponentProps<typeof QuickCaptu
  },[]);
  return <>
   <div ref={stage} className="writing-stage" data-page="">
-   <QuickCapture {...props} onExpand={()=>window.scrollTo({top:0})}/>
+   <QuickCapture {...props} writingDay={writingDay} onExpand={()=>window.scrollTo({top:0})}/>
    <button className="reveal-notes" aria-label="Show notes" onClick={()=>{
     window.scrollTo({top:stage.current!.offsetHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
    }}><ChevronDown size={22}/></button>

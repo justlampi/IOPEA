@@ -32,52 +32,56 @@ const stars = Array.from({length:48},(_,i)=>(
     r={i%7===0?1:0.55} opacity={0.45+(i%5)*0.12}/>
 ));
 
-function wave(height:number,phase:number) {
-  const y = (t:number)=>height+15*Math.cos(2*Math.PI*t+phase);
-  const path = Array.from({length:101},(_,i)=>
-    (i===0?"M":"L")+(8+1.64*i).toFixed(2)+" "+y(i/100).toFixed(2)
-  ).join(" ");
-  return {path,y};
-}
-
-const dayWave = wave(30,0);
-const minuteWave = wave(43,Math.PI/2);
-
-function Trace({curve,progress,color}:{curve:typeof dayWave;progress:number;color:string}) {
-  const x = 8+164*progress, y = curve.y(progress);
-  return <g fill={color}>
-    <path d={curve.path} stroke={color} fill="none" strokeWidth="1.6" opacity=".44"/>
-    <path d={curve.path} pathLength="1" strokeDasharray={progress+" 1"}
-      stroke={color} fill="none" strokeWidth="2.5" strokeLinecap="round"/>
-    <circle cx={x} cy={y} r="8" opacity=".22"/>
-    <circle cx={x} cy={y} r="4" stroke="#fff" strokeWidth="1.4"/>
-  </g>;
+// A point on the same quadratic arc as the 24-hour track.
+function point(fraction:number) {
+ return {x:14+152*fraction,y:59-156*fraction*(1-fraction)};
 }
 
 export function SkyClock({calendar}:{calendar:()=>void}) {
-  const [now,setNow] = useState(()=>new Date());
-  useEffect(()=>{
-    const refresh=()=>setNow(new Date());
-    const timer=setInterval(refresh,1000);
-    document.addEventListener("visibilitychange",refresh);
-    return ()=>{
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange",refresh);
-    };
-  },[]);
-  const minutes=now.getMinutes()+now.getSeconds()/60;
-  const hour=now.getHours()+minutes/60;
-  const time=now.toLocaleTimeString("ar-EG-u-nu-arab",{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
-  const night=Math.min(1,Math.max(0,(6.5-hour)/1.5,(hour-19.5)/2));
-  return <button className="clock-tile" onClick={calendar} style={{background:skyAt(hour)}}
-    aria-label={time+" · Open calendar"} title="Gold tracks the day. Aqua tracks the hour.">
+ const [now,setNow] = useState(()=>new Date());
+ useEffect(()=>{
+  let timer:ReturnType<typeof setTimeout>;
+  const refresh=()=>{
+   clearTimeout(timer);
+   if(document.hidden)return;
+   const date=new Date();
+   setNow(date);
+   timer=setTimeout(refresh,60000-date.getTime()%60000);
+  };
+  refresh();
+  document.addEventListener("visibilitychange",refresh);
+  return ()=>{
+   clearTimeout(timer);
+   document.removeEventListener("visibilitychange",refresh);
+  };
+ },[]);
+ const minutes=now.getHours()*60+now.getMinutes();
+ const hour=minutes/60;
+ const remaining=1440-minutes;
+ const time=now.toLocaleTimeString("ar-EG-u-nu-arab",{hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+ const date=now.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+ const night=Math.min(1,Math.max(0,(6.5-hour)/1.5,(hour-19.5)/2));
+ const {x,y}=point(minutes/1440);
+ const left=[Math.floor(remaining/60)?Math.floor(remaining/60)+"h":"",remaining%60?remaining%60+"m":""].filter(Boolean).join(" ");
+ return <button className="clock-tile" onClick={calendar} style={{background:skyAt(hour)}}
+    aria-label={date+", "+now.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})+", "+left+" left today. Open calendar"}>
     <svg className="sky-stars" aria-hidden="true" viewBox="0 0 180 140" preserveAspectRatio="none" style={{opacity:night}}>
       <g fill="white">{stars}<path d="M149 11l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM24 64l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>
     </svg>
+    <span>{date}</span>
     <strong dir="ltr">{time}</strong>
-    <svg className="clock-waves" aria-hidden="true" viewBox="0 0 180 70" preserveAspectRatio="none">
-      <Trace curve={dayWave} progress={hour/24} color="#ffe391"/>
-      <Trace curve={minuteWave} progress={minutes/60} color="#8dfff5"/>
+    <svg className="day-arc" viewBox="0 0 180 75" aria-hidden="true">
+     <path d="M14 59Q90 -19 166 59" fill="none" stroke="#fff" strokeWidth="1.25" opacity=".42"/>
+     <path d={`M14 59Q${14+76*minutes/1440} ${59-78*minutes/1440} ${x} ${y}`} fill="none" stroke="#ffe0a2" strokeWidth="2" strokeLinecap="round"/>
+     {Array.from({length:13},(_,i)=>{
+      const p=point(i/12);
+      return <circle key={i} cx={p.x} cy={p.y} r={i%3===0?2:1} fill="#fff"/>;
+     })}
+     <g transform={`translate(${x} ${y})`} fill={night>.5?"#fffce2":"#ffed96"}>
+      <circle r="13" opacity=".15"/><circle r="10" opacity=".2"/>
+      {night>.5?<path d="M3 -7A7.6 7.6 0 1 0 7 3A7 7 0 0 1 3 -7"/>:<circle r="7"/>}
+     </g>
     </svg>
+    <small>{left} left today</small>
   </button>;
 }

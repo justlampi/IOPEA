@@ -1,5 +1,5 @@
 import {useDayIndicators} from "./day-indicators";
-import { calendarIndex, sortedDay } from "@/lib/calendar-index";
+import { calendarDays, calendarIndex, sortedDay } from "@/lib/calendar-index";
 import { category } from "@/lib/memory";
 import { exportCalendar } from "@/lib/calendar-export";
 import { useEffect, useMemo } from "react";
@@ -82,20 +82,7 @@ export function DayCalendar({
         : entries.filter((n) => !n.deletedAt),
     [entries, includeDeleted, mode],
   );
-  const days = useMemo(
-    () =>
-      Array.from({ length: week ? 7 : 42 }, (_, i) => {
-        const d = new Date(day + "T12:00:00");
-        if (!week) d.setDate(1);
-        d.setDate(
-          d.getDate() -
-            ((d.getDay() + (weekStart === "sunday" ? 0 : 6)) % 7) +
-            i,
-        );
-        return d;
-      }),
-    [day, week, weekStart],
-  );
+  const days = useMemo(() => calendarDays(day,weekStart,week),[day,week,weekStart]);
   const byDay = useMemo(() => {
     return calendarIndex(available, lists, mode, days, today);
   }, [available, lists, mode, days, today]);
@@ -120,23 +107,28 @@ export function DayCalendar({
   );
   return (
     <section className="calendar-section">
-      <div className="memory-bar">
-        <button
-          className="iconbutton"
-          aria-label={week ? "Previous week" : "Previous month"}
-          onClick={() => shift(-1)}
-        >
-          <ChevronLeft size={19} />
-        </button>
-        <button
-          className="iconbutton"
-          aria-label={week ? "Next week" : "Next month"}
-          onClick={() => shift(1)}
-        >
-          <ChevronRight size={19} />
-        </button>
+      <div className="calendar-sheet">
+       <header className="calendar-head">
+        <h2 aria-live="polite">
+          {month.toLocaleDateString(undefined,{month:"long"})} <span>{month.getFullYear()}</span>
+        </h2>
+        <div>
+         <button aria-label={week ? "Previous week" : "Previous month"} onClick={() => shift(-1)}>
+           <ChevronLeft size={19} />
+         </button>
+         <button onClick={()=>setDay(today)}>Today</button>
+         <button aria-label={week ? "Next week" : "Next month"} onClick={() => shift(1)}>
+           <ChevronRight size={19} />
+         </button>
+        </div>
+       </header>
+       <div className="calendar-controls">
+        <div role="group" aria-label="Calendar range">
+         <button aria-pressed={!week} onClick={()=>change({...state,week:false})}>Month</button>
+         <button aria-pressed={week} onClick={()=>change({...state,week:true})}>Week</button>
+        </div>
         <label>
-          Show
+          <span className="sr-only">Show</span>
           <select value={mode} onChange={(e) => setMode(e.target.value)}>
             {[
               ["overview", "Daily overview"],
@@ -156,12 +148,6 @@ export function DayCalendar({
           </select>
         </label>
       </div>
-      <h2>
-        {month.toLocaleDateString(undefined, {
-          month: "long",
-          year: "numeric",
-        })}
-      </h2>
       <div className="calendar-grid">
         {(weekStart === "sunday"
           ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -174,66 +160,41 @@ export function DayCalendar({
         {days.map((d) => {
           const date = localDate(d),
             marker=indicators(date),
-            items = Array.from(byDay.get(date)?.keys() || []),
-            types = [
-              ...new Set(
-                items.map((n) =>
-                  category(
-                    n,
-                    lists.find((l) => l.id === n.listId),
-                  ),
-                ),
-              ),
-            ];
+            count=byDay.get(date)?.size??0;
           return (
             <button
               key={date}
               aria-pressed={day === date}
-              aria-label={marker.label}
+              aria-current={date===today?"date":undefined}
+              aria-label={marker.label+", "+count+" matching entries"}
+              title={marker.label}
               onClick={() => setDay(date)}
-              className={`calendar-cell ${d.getMonth() !== month.getMonth() ? "outside" : ""} ${date === day ? "selected" : ""} ${date === today ? "today" : ""}`}
+              className={`calendar-cell ${!week && d.getMonth() !== month.getMonth() ? "outside" : ""} ${date === day ? "selected" : ""} ${date === today ? "today" : ""}`}
             >
-              <span className="day-number" style={marker.style}>{d.getDate()}</span>
-              <div className="calendar-dots">
-                {types.slice(0, 4).map((t) => (
-                  <i
-                    title={t}
-                    key={t}
-                    style={{
-                      background:
-                        t === "Diary"
-                          ? "#299c96"
-                          : t === "Habits"
-                            ? "#75ba58"
-                            : t === "Tasks"
-                              ? "#db9042"
-                              : "#648ce4",
-                    }}
-                  />
-                ))}
-              </div>
-              {items.length > 0 && <small>{items.length}</small>}
+              <span className="day-number">{d.getDate()}</span>
+              {marker.active&&<span className="day-marks" aria-hidden="true" style={marker.style}/>}
+              {count>0&&<small aria-hidden="true">{count}</small>}
             </button>
           );
         })}
+       </div>
+       <details className="day-key"><summary>Calendar colors</summary>
+        <p>On active days, the four dots show happiness, notes written, diary and daily tasks completed, from left to right.</p>
+        <p>Purple means unrated. Gray means no activity. Teal marks a diary entry. The remaining colors run from red to green as ratings or counts rise. The small number counts entries matching your filter.</p>
+       </details>
       </div>
-      <details className="day-key"><summary>Calendar colors</summary>
-       <p>Top left · Happiness　 Top right · Notes written</p>
-       <p>Bottom left · Diary　 Bottom right · Daily tasks done</p>
-       <p>Red means low or missing. Green means a high rating, your highest daily count, or a diary entry. Purple means no happiness rating. The other corners stay blank on future days.</p>
-      </details>
-      <div className="sectionheading">
-        <h2>
-          {new Date(day + "T12:00:00").toLocaleDateString(undefined, {
-            dateStyle: "medium",
-          })}{" "}
-          · {notes.length}
-        </h2>
+      <div className="selected-day" aria-live="polite">
+        <h2>{month.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})}</h2>
+        <span>{notes.length} {notes.length===1?"entry":"entries"}</span>
+      </div>
+      <div className="calendar-write">
+        <button className="primary" onClick={() => addNote(day,"inbox")}>Add note</button>
+        <button className="secondary" onClick={() => addNote(day,"diary")}>Add diary entry</button>
       </div>
       <GoogleDay day={day}/>
       <CheckIn key={day} day={day} entries={entries} save={save}/>
       {mode === "overview" && habits.length > 0 && (
-        <details className="day-habits">
+        <details className="day-habits day-check">
           <summary>
             Habits · {done.length} of {habits.length} completed
           </summary>
@@ -273,10 +234,6 @@ export function DayCalendar({
           or Imported that day for their available dates.
         </p>
       )}
-      <div className="calendar-write">
-        <button className="primary" onClick={() => addNote(day,"inbox")}>Add note</button>
-        <button className="secondary" onClick={() => addNote(day,"diary")}>Add diary entry</button>
-      </div>
         {mode !== "deleted" && (
           <label>
             <input

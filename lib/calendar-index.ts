@@ -1,6 +1,20 @@
 import { calendarActivity } from "./calendar-activity.ts";
 import { writtenDay, importedDay, agendaDay } from "./daily.ts";
 import { localDate, type Entry, type List } from "./model.ts";
+
+export function calendarDays(day:string,weekStart:string,week=false){
+ const first=new Date(day+"T12:00:00");
+ if(!week)first.setDate(1);
+ const offset=(first.getDay()+(weekStart==="sunday"?0:6))%7;
+ const end=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+ const count=week?7:Math.ceil((end+offset)/7)*7;
+ return Array.from({length:count},(_,index)=>{
+  const date=new Date(first);
+  date.setDate(first.getDate()-offset+index);
+  return date;
+ });
+}
+
 export function calendarIndex(
   available: Entry[],
   lists: List[],
